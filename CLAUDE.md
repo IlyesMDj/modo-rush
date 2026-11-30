@@ -1,7 +1,8 @@
 # MODO RUSH — AI First éd. 13, game jam « Player One », 30/11/2026
 
-Un jeu 2D dans le navigateur : le joueur modère le chat d'un live. Tout tient dans `index.html` (HTML, CSS et JS), sans
-librairie ni dépendance.
+Un jeu 2D dans le navigateur : le joueur modère le chat d'un live. `index.html` charge 5 scripts locaux (`messages.js`,
+`reactions.js`, `audio.js`, `shop.js`, `game.js`), sans librairie ni dépendance. Il faut copier le dossier entier, pas
+seulement `index.html`.
 
 ## Règles d'or
 - **Le jeu se lance toujours** : un double-clic sur `index.html` suffit, sans serveur, sans Wi-Fi, sans clé.

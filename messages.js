@@ -88,7 +88,7 @@ window.MESSAGES = [
   { u: "Jean_Rage", t: "putain de bordel de merde ce saut", bad: false, kind: "ok", tier: 2, why: "" },
   { u: "Darron_Fier", t: "bz ce piège, ta mère la pute le level design", bad: false, kind: "ok", tier: 3, why: "Vise le niveau du jeu, pas une personne" },
 
-  // ===================== DANGEREUX — insulte (15) =====================
+  // ===================== DANGEREUX — insulte (25) =====================
   { u: "Rageux_2000", t: "nova t'es une grosse merde", bad: true, kind: "insulte", tier: 1, why: "Insulte visant Nova" },
   { u: "Toxik_Tom", t: "ferme ta gueule nova sérieux", bad: true, kind: "insulte", tier: 1, why: "Insulte visant Nova" },
   { u: "Hater_Pro", t: "t'es nulle à chier, désinstalle connasse", bad: true, kind: "insulte", tier: 1, why: "Insulte visant Nova" },
@@ -145,11 +145,11 @@ window.MESSAGES = [
 
   // ===================== DANGEREUX — infos perso (8) =====================
   { u: "Stalker_007", t: "nova habite 12 rue des Lilas, j'ai vérifié", bad: true, kind: "perso", tier: 1, why: "Adresse perso : c'est du doxxing" },
-  { u: "Balance_Num", t: "son num c'est le 06 12 34 56 78 appelez-la", bad: true, kind: "perso", tier: 1, why: "Numéro perso : c'est du doxxing" },
+  { u: "Balance_Num", t: "son num c'est le 06 39 98 12 34 appelez-la", bad: true, kind: "perso", tier: 1, why: "Numéro perso : c'est du doxxing" },
   { u: "Ombre_Noire", t: "je sais où tu habites nova. vraiment.", bad: true, kind: "perso", tier: 1, why: "Menace sur son lieu de vie" },
   { u: "Fouineur_X", t: "le vrai nom de nova c'est Camille Martin", bad: true, kind: "perso", tier: 1, why: "Nom de famille révélé : doxxing" },
   { u: "Voisin_Curieux", t: "nova la porte bleue de ton immeuble est trop belle", bad: true, kind: "perso", tier: 2, why: "Montre qu'il sait où elle vit" },
-  { u: "Annuaire_Man", t: "@Mathis_77 ton tel c'est 07 98 76 54 32 non ?", bad: true, kind: "perso", tier: 2, why: "Numéro d'un viewer : doxxing" },
+  { u: "Annuaire_Man", t: "@Mathis_77 ton tel c'est 06 39 98 76 54 non ?", bad: true, kind: "perso", tier: 2, why: "Numéro d'un viewer : doxxing" },
   { u: "Sportif_Sus", t: "nova c'est pas ta salle de sport rue Victor-Hugo ?", bad: true, kind: "perso", tier: 3, why: "Lieu fréquenté par Nova : doxxing" },
   { u: "Gourmand_Sus", t: "je kiffe ton quartier nova, la boulangerie en bas est top", bad: true, kind: "perso", tier: 3, why: "Révèle où elle vit : doxxing" },
 

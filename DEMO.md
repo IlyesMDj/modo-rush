@@ -33,7 +33,9 @@ sauter la partie « Ce que je ferais avec une heure de plus ».
 - [ ] Faire une partie d'échauffement : le record s'affichera sur l'accueil, et les 🪙 gagnés permettront un achat en
       direct dans la boutique.
 - [ ] Pour montrer un swat à coup sûr, ouvrir `index.html?debug` et appuyer sur **S** pendant la partie (et **P**
-      pour le piratage, **G** pour un invité).
+      pour le piratage, **G** pour un invité). ⚠ **S compte un vrai avertissement** : l'utiliser à 0/3 seulement.
+- [ ] Copier le **dossier entier** sur le PC de démo, pas seulement `index.html`.
+- [ ] Vérifier sur le vidéoprojecteur que la barre du haut tient sur une ligne (sinon dézoomer à 90 % avec Ctrl −).
 - [ ] Dire avant le passage si on ne veut pas être filmé.
 
 ## Plan B

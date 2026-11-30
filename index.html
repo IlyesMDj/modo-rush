@@ -273,7 +273,7 @@
   #cam .hands i:last-child { right: 26px; transform: rotate(18deg); }
   #cam.swat { animation: shake .22s 4; }
   /* Stream piraté : image brouillée, caméra coupée */
-  #stream.hacked .stars, #stream.hacked .city, #stream.hacked .ground, #stream.hacked .runner { animation: glitch .3s steps(2) infinite; }
+  #stream.hacked .stars, #stream.hacked .city, #stream.hacked .ground, #stream.hacked .runner { animation: glitch 1s steps(2) infinite; }
   #stream.hacked .stream-title { background: var(--red); color: var(--night); }
   #stream.hacked #cam { border-color: var(--red); }
   #stream.hacked #cam .nova { opacity: .12; }
@@ -346,7 +346,17 @@
   @keyframes glitch { 0% { filter: hue-rotate(0deg); translate: 0 0; } 50% { filter: hue-rotate(110deg) saturate(1.8); translate: -4px 2px; } }
   @keyframes giggle { 50% { transform: translate(-50%, -54%) rotate(-4deg); } }
   @keyframes talk { to { transform: translateX(-50%) scaleY(.45); } }
-  @media (prefers-reduced-motion: reduce) { .shake, .stars, .strip, .ground, .runner { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) {
+    .shake, .stars, .strip, .ground, .runner, #cam.swat, #stream.hacked * { animation: none !important; }
+    #gyro.on, #flash.on { animation-duration: 1.5s !important; animation-iteration-count: 1 !important; }
+  }
+  /* Petits écrans / vidéoprojecteurs : la barre du haut reste sur une ligne */
+  @media (max-width: 1250px) {
+    .stat small, .brand .live { display: none; }
+    .hud { gap: 6px; }
+    .stat { padding: 6px 9px; }
+    .mood-bar { width: 70px; }
+  }
 </style>
 </head>
 <body data-screen="home">

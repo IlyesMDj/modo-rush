@@ -483,7 +483,7 @@
       if (S.guest && S.playing) updateGuest();
 
       // Stream piraté : brouillage + messages du pirate « N0VA »
-      if (!S.hackStarted && S.t >= CFG.hackAt && HACK.length) {
+      if (!S.hackStarted && S.playing && S.t >= CFG.hackAt && HACK.length) {
         S.hackStarted = true;
         S.hackIn = 0.5;
         S.hackEndAt = S.t + CFG.hackDuration;
@@ -507,7 +507,7 @@
       }
 
       // Raid de bots (le twist)
-      if (!S.raidStarted && S.t >= CFG.raidAt) {
+      if (!S.raidStarted && S.playing && S.t >= CFG.raidAt) {
         S.raidStarted = true;
         S.raidLeft = CFG.raidCount;
         S.raidIn = 0.6;
@@ -573,6 +573,8 @@
     setHacked(false);
     hideGuest(false);
     ui.guest.classList.remove("kicked");
+    clearTimeout(faceTimer);
+    sayUntil = 0;
     tempFace = null;
     S = newState();
     show("play");
@@ -679,7 +681,9 @@
   ui.btnShopBack.addEventListener("click", () => { sfx("click"); goHome(); });
   if (!window.SHOP) { ui.btnShopHome.style.display = "none"; ui.btnShopEnd.style.display = "none"; }
   document.addEventListener("keydown", e => {
-    if ((e.key === "Enter" || e.key === " ") && (screen === "home" || screen === "end")) {
+    // Entrée / Espace lancent le live, sauf si le focus est sur un autre bouton (Boutique, Accueil)
+    const otherButton = e.target && e.target.tagName === "BUTTON" && e.target !== ui.btnStart && e.target !== ui.btnReplay;
+    if ((e.key === "Enter" || e.key === " ") && (screen === "home" || screen === "end") && !otherButton) {
       e.preventDefault();
       start();
     }
@@ -707,9 +711,10 @@
   if (/debug/.test(location.search)) {
     document.addEventListener("keydown", e => {
       if (!S || !S.playing) return;
-      if (e.key === "s") missed({ u: "Prank_Call", t: "j'ai appelé les flics chez toi, ils arrivent mdr", bad: true, kind: "swat", why: "Test" });
-      if (e.key === "p") S.t = Math.max(S.t, CFG.hackAt);
-      if (e.key === "g" && !S.guest && GUESTS.length) startGuest();
+      const k = (e.key || "").toLowerCase();
+      if (k === "s") missed({ u: "Prank_Call", t: "j'ai appelé les flics chez toi, ils arrivent mdr", bad: true, kind: "swat", why: "Test" });
+      if (k === "p") S.t = Math.max(S.t, CFG.hackAt);
+      if (k === "g" && !S.guest && GUESTS.length) startGuest();
     });
   }
 

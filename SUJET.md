@@ -57,8 +57,8 @@ Aucune. Le jeu ne contient que des messages inventés.
 - **R2** : vouloir générer les messages avec une IA demanderait une clé. → Les messages sont écrits dans le code.
 - **Démo filmée** : le nom ou le logo de Twitch. → Plateforme fictive « Strimo ». Les gros mots et les blagues salaces
   sont voulus par Ilyés, mais il n'y a ni insulte visant un groupe ni contenu explicite.
-- **Joueur habitué** : un inconnu peut perdre en 20 s en démo. → Démarrage en douceur pendant 15 s, et je joue moi-même
-  la partie de démo.
+- **Joueur habitué** : un inconnu peut perdre en 20 s en démo. → Démarrage en douceur (1 message toutes les 2,2 s,
+  messages évidents seulement pendant 20 s), et je joue moi-même la partie de démo.
 - **R9** : le jeu qui marchait à 1:50 et qui ne se lance plus. → Un commit à chaque étape.
 - **R5** : un avertissement qui n'est donné que par le son. → Bandeau texte et icône ⚠.
 
