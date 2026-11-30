@@ -60,7 +60,9 @@
     guest: $("guest"), guestName: $("guest-name"), guestBubble: $("guest-bubble"), btnKick: $("btn-kick"),
     endIcon: $("end-icon"), endTitle: $("end-title"), endSub: $("end-sub"), endScore: $("end-score"),
     endStats: $("end-stats"), endErrors: $("end-errors"), endBest: $("end-best"), homeBest: $("home-best"),
-    btnStart: $("btn-start"), btnReplay: $("btn-replay"), btnHome: $("btn-home")
+    btnStart: $("btn-start"), btnReplay: $("btn-replay"), btnHome: $("btn-home"),
+    shop: $("screen-shop"), btnShopHome: $("btn-shop-home"), btnShopEnd: $("btn-shop-end"), btnShopBack: $("btn-shop-back"),
+    endCoins: $("end-coins")
   };
 
   // ---------- Utilitaires ----------
@@ -555,6 +557,7 @@
     screen = name;
     ui.home.classList.toggle("hidden", name !== "home");
     ui.end.classList.toggle("hidden", name !== "end");
+    ui.shop.classList.toggle("hidden", name !== "shop");
     document.body.dataset.screen = name;
   }
 
@@ -633,6 +636,10 @@
     let best = loadBest();
     if (S.end === "win" && v > best) { best = v; saveBest(v); ui.endBest.textContent = "🏆 Nouveau record !"; }
     else ui.endBest.textContent = best ? "Record : 👁 " + best : "";
+    if (window.SHOP) {
+      const gain = window.SHOP.earn(v / 10 + (S.end === "win" ? 20 : 0));
+      ui.endCoins.textContent = "+" + gain + " 🪙 gagnés · total 🪙 " + window.SHOP.coins() + " pour la boutique";
+    }
     show("end");
     ui.btnReplay.focus();
   }
@@ -662,6 +669,15 @@
   ui.btnStart.addEventListener("click", start);
   ui.btnReplay.addEventListener("click", start);
   ui.btnHome.addEventListener("click", e => { e.preventDefault(); sfx("click"); goHome(); });
+  function openShop() {
+    sfx("click");
+    if (window.SHOP) window.SHOP.render();
+    show("shop");
+  }
+  ui.btnShopHome.addEventListener("click", openShop);
+  ui.btnShopEnd.addEventListener("click", openShop);
+  ui.btnShopBack.addEventListener("click", () => { sfx("click"); goHome(); });
+  if (!window.SHOP) { ui.btnShopHome.style.display = "none"; ui.btnShopEnd.style.display = "none"; }
   document.addEventListener("keydown", e => {
     if ((e.key === "Enter" || e.key === " ") && (screen === "home" || screen === "end")) {
       e.preventDefault();

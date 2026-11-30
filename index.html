@@ -96,8 +96,12 @@
   #cam .tag { position: absolute; left: 8px; top: 6px; font-size: 11px; font-weight: 900; letter-spacing: .1em; color: var(--lime); }
   #cam.angry .tag { color: var(--red); }
   .nova { position: absolute; left: 50%; top: 58%; width: 86px; height: 86px; transform: translate(-50%, -50%); background: var(--cream); border-radius: 50%; transition: transform .12s; }
-  .nova .band { position: absolute; left: -9px; right: -9px; top: -12px; height: 52px; border: 7px solid var(--lime); border-bottom: none; border-radius: 52px 52px 0 0; }
-  .nova .ear { position: absolute; top: 30px; width: 15px; height: 28px; background: var(--lime); border-radius: 6px; }
+  .nova .band { position: absolute; left: -9px; right: -9px; top: -12px; height: 52px; border: 7px solid var(--nova-band, var(--lime)); border-bottom: none; border-radius: 52px 52px 0 0; }
+  .nova .ear { position: absolute; top: 30px; width: 15px; height: 28px; background: var(--nova-band, var(--lime)); border-radius: 6px; }
+  .nova .acc { position: absolute; left: 50%; transform: translateX(-50%); pointer-events: none; line-height: 1; z-index: 2; }
+  .nova .acc.top { top: -42px; font-size: 38px; }
+  .nova .acc.eyes { top: 20px; font-size: 40px; }
+  .nova .acc.side { top: -16px; left: auto; right: -14px; transform: rotate(20deg); font-size: 30px; }
   .nova .ear.l { left: -15px; } .nova .ear.r { right: -15px; }
   .nova .eye { position: absolute; top: 34px; width: 10px; height: 10px; background: var(--night); border-radius: 50%; }
   .nova .eye.l { left: 24px; } .nova .eye.r { right: 24px; }
@@ -164,6 +168,39 @@
   .msg.ok .bin, .msg.bad .bin { display: none; }
   .msg.gone { max-height: 0 !important; padding-top: 0; padding-bottom: 0; opacity: 0; }
   .chat-hint { font-size: 12px; color: var(--dim); text-align: center; padding: 8px; border-top: 1px solid var(--line); }
+
+  /* Thèmes du chat (boutique) */
+  #chat-panel[data-theme="neon"] { background: #0d0d1f; border-left-color: #3dd8ff; }
+  #chat-panel[data-theme="neon"] .msg .u, #chat-panel[data-theme="neon"] .chat-head span { color: #3dd8ff; }
+  #chat-panel[data-theme="bonbon"] { background: #3a1534; border-left-color: #ff8ad8; }
+  #chat-panel[data-theme="bonbon"] .msg .u, #chat-panel[data-theme="bonbon"] .chat-head span { color: #ff8ad8; }
+  #chat-panel[data-theme="matrix"] { background: #00140a; border-left-color: #3dff7a; font-family: Consolas, "Courier New", monospace; }
+  #chat-panel[data-theme="matrix"] .msg { color: #b8ffcc; }
+  #chat-panel[data-theme="matrix"] .msg .u, #chat-panel[data-theme="matrix"] .chat-head span { color: #3dff7a; }
+  #chat-panel[data-theme="clair"] { background: #f3eefe; color: var(--night); }
+  #chat-panel[data-theme="clair"] .msg .u, #chat-panel[data-theme="clair"] .chat-head span { color: #6b3dff; }
+  #chat-panel[data-theme="clair"] .msg:hover { background: rgba(23, 18, 43, .07); }
+  #chat-panel[data-theme="clair"] .chat-hint, #chat-panel[data-theme="clair"] .msg .u::after { color: rgba(23, 18, 43, .6); }
+  #chat-panel .msg.ok .u, #chat-panel .msg.bad .u { color: var(--night); }
+  #chat-panel .msg.ok, #chat-panel .msg.bad { color: var(--night); }
+
+  /* Boutique */
+  .btn-alt { margin-left: 12px; background: transparent; color: var(--cream); border: 2px solid var(--line); border-radius: 12px; padding: 12px 20px; font-size: 17px; font-weight: 800; }
+  .btn-alt:hover { border-color: var(--lime); }
+  .coins { font-weight: 900; color: var(--lime); }
+  .coins.big { font-size: 24px; margin: 4px 0; }
+  .shop-title { margin: 0; font-size: 34px; font-weight: 900; font-style: italic; color: var(--lime); }
+  .shop-hint { color: var(--dim); font-size: 13px; margin: 0 0 6px; }
+  #shop-items h3 { text-align: left; font-size: 13px; letter-spacing: .06em; margin: 12px 0 6px; color: var(--dim); }
+  .shop-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 6px; border-radius: 12px; background: rgba(23, 18, 43, .55); border: 2px solid var(--line); color: var(--cream); }
+  .item:hover { border-color: var(--lime); }
+  .item.eq { border-color: var(--lime); box-shadow: inset 0 0 0 2px var(--lime); }
+  .item.locked { opacity: .45; }
+  .item .prev { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 26px; border: 2px solid var(--line); }
+  .item .name { font-size: 13px; font-weight: 700; }
+  .item .act { font-size: 12px; color: var(--lime); font-weight: 800; }
+  .shop-msg { min-height: 1.3em; margin: 10px 0; color: var(--lime); font-weight: 700; }
 
   /* ---------- Retours ---------- */
   .pop { position: fixed; z-index: 50; transform: translate(-50%, -50%); font-weight: 900; font-size: 18px; pointer-events: none; animation: popUp .8s ease-out forwards; white-space: nowrap; text-shadow: 0 2px 0 var(--night); }
@@ -343,6 +380,7 @@
           <div class="band"></div><div class="ear l"></div><div class="ear r"></div>
           <div class="brow l"></div><div class="brow r"></div>
           <div class="eye l"></div><div class="eye r"></div><div class="mouth"></div>
+          <span id="nova-acc" class="acc"></span>
         </div>
         <div class="hands"><i></i><i></i></div>
       </div>
@@ -406,6 +444,7 @@
     <p class="lose-rules"><b>⚠ 3 messages dangereux laissés</b> = Strimo ferme le live · <b>😠 un bon message supprimé</b> = Nova s'énerve<br>
       <b>👥 Un invité rejoint le live ?</b> S'il dérange, clique <b>🚫 VIRER</b>. Une collab sympa, tu la gardes.</p>
     <button id="btn-start" class="btn-main" type="button">▶ LANCER LE LIVE</button>
+    <button id="btn-shop-home" class="btn-alt" type="button">🛍 Boutique · <span class="coins">🪙 60</span></button>
     <div class="best" id="home-best"></div>
   </div>
 </div>
@@ -420,14 +459,28 @@
     <h3 class="errors-title">TES ERREURS</h3>
     <ul id="end-errors"></ul>
     <button id="btn-replay" class="btn-main" type="button">↻ REJOUER</button>
+    <button id="btn-shop-end" class="btn-alt" type="button">🛍 Boutique</button>
     <button id="btn-home" class="link" type="button">Accueil</button>
+    <div class="best" id="end-coins"></div>
     <div class="best" id="end-best"></div>
+  </div>
+</div>
+
+<div id="screen-shop" class="overlay hidden">
+  <div class="card">
+    <h2 class="shop-title">🛍 BOUTIQUE</h2>
+    <div class="coins big">🪙 60</div>
+    <p class="shop-hint">Chaque live rapporte des 🪙 : 1 pour 10 spectateurs, +20 si le live tient jusqu'au bout.</p>
+    <div id="shop-items"></div>
+    <div id="shop-msg" class="shop-msg"></div>
+    <button id="btn-shop-back" class="btn-main" type="button">← RETOUR</button>
   </div>
 </div>
 
 <script src="messages.js"></script>
 <script src="reactions.js"></script>
 <script src="audio.js"></script>
+<script src="shop.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

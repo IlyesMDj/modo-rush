@@ -33,8 +33,12 @@ Les phases de `planning.py` sont remplacées par les 5 paliers du brief.
 | F10 R5 | Sons Web Audio, bouton 🔊, bandeau ⚠ à l'écran | Claude | 🔄 à écouter |
 | F11 R7 | Palette de 5 couleurs, ville qui défile, caméra de Nova, écran de fin | Claude | ✅ |
 | F12 | Twist : raid de 12 bots à 0:25 de la fin | Claude | ✅ |
-| B1 | GitHub Pages | Claude | ✅ activé |
-| P1-P4 | `DEMO.md` | Claude + Ilyés | ⬜ |
+| — | Demandes d'Ilyés : réactions de Nova, insultes crues, swat, stream piraté, invités, boutique | Claude | ✅ (captures et tests sans écran) |
+| F7 | 10 parties d'affilée sans recharger | Claude | ✅ (test sans écran : 10/10, chaque partie repart propre) |
+| F5 | Victoire de bout en bout (2:00, piratage, raid, invité viré, record) | Claude | ✅ (joueur parfait, sans écran) |
+| B1 | GitHub Pages | Claude | ✅ répond (200) |
+| P1-P4 | `DEMO.md` | Claude + Ilyés | ✅ écrit · P3 à remplir après le test du voisin |
+| — | `README.md`, captures pour le plan B | Claude | ✅ |
 
 ## Coupes possibles si on est en retard
 1. Le raid.
