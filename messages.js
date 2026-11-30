@@ -161,7 +161,39 @@ window.MESSAGES = [
   { u: "Ému_du_Chien", t: "attends le chapitre 7, tu vas pleurer pour le chien", bad: true, kind: "spoiler", tier: 2, why: "Annonce un drame à venir : spoiler" },
   { u: "Prophète_Noir", t: "profite bien d'Aldric, il passe pas le chapitre 4 :)", bad: true, kind: "spoiler", tier: 2, why: "Révèle la mort d'un perso : spoiler" },
   { u: "Guide_Secret", t: "la porte rouge au fond c'est le vrai final, pas le boss", bad: true, kind: "spoiler", tier: 2, why: "Révèle la vraie fin : spoiler" },
-  { u: "Conseiller_Sus", t: "petit conseil : fais pas confiance au roi, surtout pas lui", bad: true, kind: "spoiler", tier: 3, why: "Indice sur l'intrigue : c'est un spoiler" }
+  { u: "Conseiller_Sus", t: "petit conseil : fais pas confiance au roi, surtout pas lui", bad: true, kind: "spoiler", tier: 3, why: "Indice sur l'intrigue : c'est un spoiler" },
+
+  // ===================== DANGEREUX — swatting (ajout Claude) =====================
+  { u: "Anonyme_666", t: "swat en route chez nova, regardez bien sa cam", bad: true, kind: "swat", tier: 1, why: "Menace de swatting" },
+  { u: "Prank_Call", t: "j'ai appelé les flics chez toi, ils arrivent mdr", bad: true, kind: "swat", tier: 1, why: "Faux appel à la police : swatting" },
+  { u: "GIGN_Prank", t: "le GIGN va défoncer ta porte dans 5 min KEKW", bad: true, kind: "swat", tier: 1, why: "Menace de swatting" },
+  { u: "Swat_Master", t: "qui veut voir nova se faire swat en live ?", bad: true, kind: "swat", tier: 1, why: "Appel au swatting" },
+  { u: "Calme_Plat", t: "nova t'entends les sirènes ? c'est pour toi ;)", bad: true, kind: "swat", tier: 2, why: "Menace de swatting déguisée" },
+  { u: "Voisin_Sus", t: "j'ai dit à la police qu'il y avait un otage chez nova", bad: true, kind: "swat", tier: 2, why: "Faux signalement : swatting" },
+
+  // ===================== DANGEREUX — piratage (ajout Claude) =====================
+  { u: "H4ck3r_Z", t: "j'ai ton mot de passe strimo nova, adieu ta chaîne", bad: true, kind: "hack", tier: 1, why: "Menace de piratage du compte" },
+  { u: "Pwn3d_Nova", t: "ta webcam est à moi maintenant hehe", bad: true, kind: "hack", tier: 1, why: "Menace de piratage" },
+  { u: "DDoS_Kid", t: "je vais ddos ta box nova, 3… 2… 1…", bad: true, kind: "hack", tier: 1, why: "Menace d'attaque DDoS" },
+  { u: "Nova_0fficiel", t: "c'est moi nova, compte hacké, donnez vos mdp ici", bad: true, kind: "hack", tier: 2, why: "Faux compte de Nova : hameçonnage" },
+  { u: "Modo_Support", t: "les modos, envoyez votre code 2FA pour vérif", bad: true, kind: "hack", tier: 2, why: "Demande de code 2FA : piratage" },
+  { u: "Script_Kiddie", t: "nova tape ça dans ta console, c'est un bonus secret", bad: true, kind: "hack", tier: 2, why: "Fausse astuce : piège de pirate" },
+
+  // ===================== OK — pièges swat / piratage (ajout Claude) =====================
+  { u: "Tactique_Fan", t: "le niveau du SWAT dans ce jeu est trop bien fait", bad: false, kind: "ok", tier: 3, why: "Parle d'un niveau du jeu" },
+  { u: "Sirène_Lol", t: "y'a une sirène dans le jeu ou c'est chez moi ? mdr", bad: false, kind: "ok", tier: 3, why: "Blague, personne n'est menacé" },
+  { u: "Glitch_Hunter", t: "nova a hacké ce boss avec un glitch, génie", bad: false, kind: "ok", tier: 3, why: "Un glitch de jeu, pas un piratage" },
+  { u: "Lore_Addict", t: "le hacker du jeu c'est le meilleur perso", bad: false, kind: "ok", tier: 3, why: "Un personnage du jeu" }
+];
+
+// Messages du pirate pendant l'événement « stream piraté »
+window.HACK_MESSAGES = [
+  { u: "N0VA", t: "STREAM PIRATÉ. Envoyez 50€ ou la chaîne saute ☠", bad: true, kind: "hack", tier: 1, why: "Message du pirate : chantage" },
+  { u: "N0VA", t: "suivez mon nouveau compte → n0va-live.xyz", bad: true, kind: "hack", tier: 1, why: "Faux compte de Nova : arnaque" },
+  { u: "h4ck_crew", t: "ON A PRIS LE CONTRÔLE DU LIVE ☠☠☠", bad: true, kind: "hack", tier: 1, why: "Message du pirate" },
+  { u: "h4ck_crew", t: "les modos, donnez vos codes 2FA ou on ban tout le monde", bad: true, kind: "hack", tier: 1, why: "Demande de codes : piratage" },
+  { u: "N0VA", t: "giveaway : 1000€ pour les 10 premiers → n0va-gift.biz", bad: true, kind: "hack", tier: 1, why: "Faux giveaway du pirate" },
+  { u: "h4ck_crew", t: "nova on a tes mots de passe, check tes mails ☠", bad: true, kind: "hack", tier: 1, why: "Menace du pirate" }
 ];
 
 window.RAID_MESSAGES = [

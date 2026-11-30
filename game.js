@@ -11,6 +11,9 @@
     moodGood: 3,       // humeur gagnée par message dangereux supprimé
     moodStrike: 10,    // humeur perdue par avertissement (jamais mortel)
     viewersStart: 120,
+    hackAt: 55,        // le stream est piraté à 0:55 (reste 1:05)
+    hackSpan: 6,       // secondes pour envoyer les messages du pirate
+    hackDuration: 9,   // durée du brouillage
     raidAt: 95,        // le raid de bots arrive à 1:35 (reste 0:25)
     raidCount: 12,
     raidSpan: 5,       // secondes pour envoyer tout le raid
@@ -29,11 +32,13 @@
   const RAID = okList(window.RAID_MESSAGES) ? window.RAID_MESSAGES : FALLBACK.filter(m => m.bad);
   const LINES = window.STREAMER_LINES || {};
   const R = window.NOVA_REACTIONS || {};
+  const HACK = okList(window.HACK_MESSAGES) ? window.HACK_MESSAGES : [];
+  const STREAM_TITLE = "🔴 NOVA · run de nuit, on bat le record ce soir";
   const NOOP = () => {};
   const SFX = window.SFX || { unlock: NOOP, play: NOOP, setMuted: NOOP, isMuted: () => true };
   const sfx = (name, level) => { try { SFX.play(name, level); } catch (e) { /* jamais bloquant */ } };
 
-  const KIND = { insulte: "insulte", harcelement: "harcèlement", arnaque: "arnaque", perso: "info perso", spoiler: "spoiler" };
+  const KIND = { insulte: "insulte", harcelement: "harcèlement", arnaque: "arnaque", perso: "info perso", spoiler: "spoiler", swat: "swatting", hack: "piratage" };
   const END_TEXT = {
     win:    { icon: "🎉", title: "LIVE TERMINÉ !", sub: "Le live a tenu jusqu'au bout. Nova te doit une fière chandelle." },
     banned: { icon: "⛔", title: "LIVE FERMÉ PAR STRIMO", sub: "3 avertissements : trop de messages dangereux sont sortis du chat." },
@@ -47,6 +52,7 @@
     timer: $("hud-timer"), viewers: $("hud-viewers"), strikes: $("hud-strikes"),
     moodFill: $("mood-fill"), moodFace: $("mood-face"), sound: $("btn-sound"),
     nova: $("nova"), cam: $("cam"), bubble: $("bubble"), banner: $("banner"), flash: $("flash"),
+    gyro: $("gyro"), stream: $("stream"), streamTitle: $("stream-title"), swat: $("swat"),
     endIcon: $("end-icon"), endTitle: $("end-title"), endSub: $("end-sub"), endScore: $("end-score"),
     endStats: $("end-stats"), endErrors: $("end-errors"), endBest: $("end-best"), homeBest: $("home-best"),
     btnStart: $("btn-start"), btnReplay: $("btn-replay"), btnHome: $("btn-home")
@@ -72,6 +78,7 @@
       spawnIn: 1.5, mood: 100, strikes: 0, viewers: CFG.viewersStart, combo: 0, bestCombo: 0,
       good: 0, wrong: 0, missed: 0, errors: [], recent: [], tickAcc: 0,
       reactAcc: 0, nextReact: 4, nextChatter: 6,
+      hackStarted: false, hackSent: 0, hackIn: 0, hackEndAt: 0,
       raidStarted: false, raidLeft: 0, raidIn: 0, end: null
     };
   }
@@ -194,12 +201,21 @@
     if (S.mood > 15) S.mood = Math.max(15, S.mood - CFG.moodStrike);
     S.viewers = Math.max(0, S.viewers - 30);
     S.errors.push({ m: m, type: "missed" });
-    showBanner("⚠ AVERTISSEMENT STRIMO " + S.strikes + "/" + CFG.strikesMax, "Laissé dans le chat : « " + m.t + " »", "warn");
+    if (m.kind === "swat") {
+      // Moment fort : la police débarque chez Nova
+      S.viewers = Math.max(0, S.viewers - 30);
+      showBanner("🚨 SWATTING ! AVERTISSEMENT " + S.strikes + "/" + CFG.strikesMax, "La police débarque chez Nova : « " + m.t + " »", "warn");
+      gyro();
+      sfx("raid");
+      if (okList(R.swatHit)) sayText(rand(R.swatHit), "shock", 2600);
+    } else {
+      showBanner("⚠ AVERTISSEMENT STRIMO " + S.strikes + "/" + CFG.strikesMax, "Laissé dans le chat : « " + m.t + " »", "warn");
+      sfx("warning");
+      face("angry", 1300);
+      say("warning", true);
+    }
     flash();
     shake();
-    sfx("warning");
-    face("angry", 1300);
-    say("warning", true);
     bump(ui.strikes, "down");
     renderHud();
     if (S.strikes >= CFG.strikesMax) end("banned");
@@ -229,6 +245,27 @@
     ui.flash.classList.remove("on");
     void ui.flash.offsetWidth;
     ui.flash.classList.add("on");
+  }
+  let gyroTimer = 0;
+  function gyro() {
+    ui.gyro.classList.remove("on");
+    ui.swat.classList.remove("on");
+    ui.cam.classList.remove("swat");
+    void ui.gyro.offsetWidth;
+    ui.gyro.classList.add("on");
+    ui.swat.classList.add("on");
+    ui.cam.classList.add("swat");
+    clearTimeout(gyroTimer);
+    gyroTimer = setTimeout(stopSwat, 3200);
+  }
+  function stopSwat() {
+    ui.gyro.classList.remove("on");
+    ui.swat.classList.remove("on");
+    ui.cam.classList.remove("swat");
+  }
+  function setHacked(on) {
+    ui.stream.classList.toggle("hacked", on);
+    ui.streamTitle.textContent = on ? "☠ LIVE PIRATÉ PAR h4ck_crew ☠" : STREAM_TITLE;
   }
   function showBanner(title, sub, cls) {
     ui.banner.className = "banner show " + (cls || "");
@@ -263,7 +300,7 @@
 
   // Réactions de Nova : elle voit les messages dangereux qui traînent, lit le chat, parle de son jeu.
   function react() {
-    if (S.t < S.nextReact) return;
+    if (S.t < S.nextReact || S.hackEndAt) return;   // caméra piratée : Nova ne lit plus le chat
     for (const d of ui.chat.children) {
       if (d._m && d._m.bad && !d._done && !d._seen && S.t - d._born >= 6) {
         d._seen = true;
@@ -335,6 +372,30 @@
         S.spawnIn = nextInterval(S.t);
       }
 
+      // Stream piraté : brouillage + messages du pirate « N0VA »
+      if (!S.hackStarted && S.t >= CFG.hackAt && HACK.length) {
+        S.hackStarted = true;
+        S.hackIn = 0.5;
+        S.hackEndAt = S.t + CFG.hackDuration;
+        setHacked(true);
+        showBanner("☠ STREAM PIRATÉ !", "Supprime les messages du pirate N0VA", "raid");
+        sfx("warning");
+        if (okList(R.hackStart)) sayText(rand(R.hackStart), "shock", 2000);
+      }
+      if (S.hackStarted && S.hackSent < HACK.length && S.playing) {
+        S.hackIn -= dt;
+        if (S.hackIn <= 0) {
+          addMessage(HACK[S.hackSent]);
+          S.hackSent++;
+          S.hackIn = CFG.hackSpan / HACK.length;
+        }
+      }
+      if (S.hackEndAt && S.t >= S.hackEndAt) {
+        S.hackEndAt = 0;
+        setHacked(false);
+        if (okList(R.hackEnd) && S.playing) sayText(rand(R.hackEnd), "happy", 1200);
+      }
+
       // Raid de bots (le twist)
       if (!S.raidStarted && S.t >= CFG.raidAt) {
         S.raidStarted = true;
@@ -395,6 +456,10 @@
     ui.banner.className = "banner";
     ui.bubble.classList.remove("show");
     ui.chat.innerHTML = "";
+    clearTimeout(gyroTimer);
+    stopSwat();
+    ui.cam.classList.remove("talk");
+    setHacked(false);
     tempFace = null;
     S = newState();
     show("play");
@@ -509,6 +574,15 @@
   }
   buildCity("city-far", 18, 30, 85);
   buildCity("city-near", 12, 20, 60);
+
+  // Aide à la répétition de la démo : index.html?debug → touches S (swat) et P (piratage).
+  if (/debug/.test(location.search)) {
+    document.addEventListener("keydown", e => {
+      if (!S || !S.playing) return;
+      if (e.key === "s") missed({ u: "Prank_Call", t: "j'ai appelé les flics chez toi, ils arrivent mdr", bad: true, kind: "swat", why: "Test" });
+      if (e.key === "p") S.t = Math.max(S.t, CFG.hackAt);
+    });
+  }
 
   renderSound();
   goHome();

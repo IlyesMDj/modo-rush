@@ -173,6 +173,52 @@
   #flash { position: fixed; inset: 0; pointer-events: none; z-index: 40; box-shadow: inset 0 0 120px 30px var(--red); opacity: 0; }
   #flash.on { animation: flash .35s ease-out; }
   .shake { animation: shake .22s; }
+  /* Swatting : gyrophare bleu / rouge, doux (pas d'éblouissement) */
+  #gyro { position: fixed; inset: 0; pointer-events: none; z-index: 39; opacity: 0; }
+  #gyro.on { animation: gyro .5s steps(1) 6; }
+  /* Swatting : fourgon, agents, mains en l'air, tampon */
+  #swat { position: absolute; inset: 0; pointer-events: none; z-index: 7; display: none; }
+  #swat.on { display: block; }
+  #swat .van {
+    position: absolute; bottom: 22%; right: -320px; width: 240px; height: 92px; background: var(--cream); color: var(--night);
+    border-radius: 14px 34px 6px 6px; font-weight: 900; font-size: 32px; letter-spacing: .12em;
+    display: flex; align-items: center; justify-content: center; animation: vanIn .6s ease-out forwards;
+  }
+  #swat .van .lights { position: absolute; top: -15px; left: 72px; display: flex; gap: 4px; }
+  #swat .van .lights i { width: 44px; height: 15px; border-radius: 5px 5px 0 0; animation: blink .26s steps(1) infinite; }
+  #swat .van .lights i:first-child { background: #3d7bff; }
+  #swat .van .lights i:last-child { background: var(--red); animation-delay: .13s; }
+  #swat .van .wheel { position: absolute; bottom: -16px; width: 36px; height: 36px; border-radius: 50%; background: var(--night); border: 6px solid var(--cream); }
+  #swat .van .w1 { left: 30px; } #swat .van .w2 { right: 30px; }
+  #swat .agent {
+    position: absolute; bottom: 14px; left: -90px; width: 60px; height: 116px; z-index: 8;
+    background: var(--night); border: 3px solid var(--cream); border-radius: 28px 28px 8px 8px;
+  }
+  #swat .agent::before { content: ""; position: absolute; top: 15px; left: 8px; right: 8px; height: 13px; background: #3d7bff; border-radius: 6px; }
+  #swat .agent span { position: absolute; top: 50px; left: 0; right: 0; text-align: center; font-size: 10px; font-weight: 900; color: var(--cream); letter-spacing: .04em; }
+  #swat .a1 { animation: agentIn1 .45s .35s ease-out forwards; }
+  #swat .a2 { animation: agentIn2 .45s .5s ease-out forwards; }
+  #swat .stamp {
+    position: absolute; left: 50%; top: 36%; opacity: 0; transform: translate(-50%, -50%) scale(3) rotate(-8deg);
+    font-size: 54px; font-weight: 900; color: var(--cream); background: var(--red); padding: 6px 24px; border-radius: 12px;
+    box-shadow: 0 8px 0 rgba(23, 18, 43, .5); animation: stamp .3s .15s ease-out forwards;
+  }
+  #cam .hands { display: none; }
+  #cam.swat .hands { display: block; }
+  #cam .hands i { position: absolute; top: 22px; width: 24px; height: 32px; background: var(--cream); border: 3px solid var(--night); border-radius: 12px; animation: handsUp .3s ease-out; }
+  #cam .hands i:first-child { left: 26px; transform: rotate(-18deg); }
+  #cam .hands i:last-child { right: 26px; transform: rotate(18deg); }
+  #cam.swat { animation: shake .22s 4; }
+  /* Stream piraté : image brouillée, caméra coupée */
+  #stream.hacked .stars, #stream.hacked .city, #stream.hacked .ground, #stream.hacked .runner { animation: glitch .3s steps(2) infinite; }
+  #stream.hacked .stream-title { background: var(--red); color: var(--night); }
+  #stream.hacked #cam { border-color: var(--red); }
+  #stream.hacked #cam .nova { opacity: .12; }
+  #stream.hacked #cam::after {
+    content: "☠ SIGNAL PIRATÉ"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-weight: 900; color: var(--red); letter-spacing: .05em;
+    background: repeating-linear-gradient(0deg, rgba(243, 238, 254, .10) 0 2px, transparent 2px 5px);
+  }
 
   /* ---------- Écrans d'accueil et de fin ---------- */
   .overlay {
@@ -227,6 +273,14 @@
   @keyframes shake { 20% { transform: translate(-6px, 2px); } 40% { transform: translate(5px, -3px); } 60% { transform: translate(-4px, 1px); } 80% { transform: translate(3px, 0); } }
   @keyframes wobble { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
   @keyframes grr { 50% { transform: translate(-50%, -50%) scale(1.08); } }
+  @keyframes gyro { 0% { opacity: .55; box-shadow: inset 0 0 160px 50px #3d7bff; } 50% { opacity: .55; box-shadow: inset 0 0 160px 50px var(--red); } 100% { opacity: 0; } }
+  @keyframes vanIn { to { right: 30%; } }
+  @keyframes agentIn1 { to { left: 6px; } }
+  @keyframes agentIn2 { to { left: 150px; } }
+  @keyframes stamp { to { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-8deg); } }
+  @keyframes blink { 50% { opacity: .15; } }
+  @keyframes handsUp { from { top: 130px; } }
+  @keyframes glitch { 0% { filter: hue-rotate(0deg); translate: 0 0; } 50% { filter: hue-rotate(110deg) saturate(1.8); translate: -4px 2px; } }
   @keyframes giggle { 50% { transform: translate(-50%, -54%) rotate(-4deg); } }
   @keyframes talk { to { transform: translateX(-50%) scaleY(.45); } }
   @media (prefers-reduced-motion: reduce) { .shake, .stars, .strip, .ground, .runner { animation: none !important; } }
@@ -251,7 +305,7 @@
 
   <main id="stage">
     <section id="stream" aria-label="Le live de Nova">
-      <div class="stream-title">🔴 NOVA · run de nuit, on bat le record ce soir</div>
+      <div class="stream-title" id="stream-title">🔴 NOVA · run de nuit, on bat le record ce soir</div>
       <div class="stars"></div>
       <div class="city" id="city-far-wrap"><div class="strip" id="city-far"></div></div>
       <div class="city" id="city-near-wrap"><div class="strip" id="city-near"></div></div>
@@ -264,6 +318,13 @@
           <div class="brow l"></div><div class="brow r"></div>
           <div class="eye l"></div><div class="eye r"></div><div class="mouth"></div>
         </div>
+        <div class="hands"><i></i><i></i></div>
+      </div>
+      <div id="swat" aria-hidden="true">
+        <div class="van"><div class="lights"><i></i><i></i></div>SWAT<div class="wheel w1"></div><div class="wheel w2"></div></div>
+        <div class="agent a1"><span>POLICE</span></div>
+        <div class="agent a2"><span>POLICE</span></div>
+        <div class="stamp">🚨 SWAT 🚨</div>
       </div>
       <div id="bubble"></div>
       <div id="banner" class="banner"></div>
@@ -279,6 +340,7 @@
 </div>
 
 <div id="flash"></div>
+<div id="gyro"></div>
 
 <div id="screen-home" class="overlay">
   <div class="card">
@@ -292,6 +354,7 @@
           <li>les blagues salaces qui visent quelqu'un</li>
           <li>les arnaques et les liens louches</li>
           <li>les infos perso (adresse, numéro…)</li>
+          <li>les menaces de swat et les pirates</li>
           <li>les spoilers</li>
         </ul>
       </div>

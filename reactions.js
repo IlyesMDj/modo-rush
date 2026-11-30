@@ -48,8 +48,38 @@ window.NOVA_REACTIONS = {
       "Je lis pas, je lis pas, modo vire ça !",
       "Qui spoile ?! Je vais le bannir moi-même",
       "Bouchez-vous les yeux, spoiler !"
+    ],
+    swat: [
+      "Attends… c'est quoi ce délire de police ?!",
+      "Modo, vire ça VITE, c'est pas drôle",
+      "J'ai entendu un bruit en bas… MODO !",
+      "Arrêtez avec le swat putain, c'est grave"
+    ],
+    hack: [
+      "Mon mot de passe ?! Modo, supprime ça",
+      "C'est un pirate ça, vire-le !",
+      "Personne clique, personne donne son code !",
+      "Ça sent le hack, modo réveille-toi"
     ]
   },
+  // Un message de swat est sorti du chat : la police débarque
+  swatHit: [
+    "QUOI ?! Y'a la police chez moi !!",
+    "Putain les flics défoncent ma porte !",
+    "Je lève les mains, je lève les mains !!",
+    "C'est un swat ! Bordel de merde !"
+  ],
+  // Le stream est piraté
+  hackStart: [
+    "On m'a piraté ?! Modo, vire tout ce qui vient du pirate !",
+    "C'est pas moi N0VA ! Supprime ses messages !",
+    "Ma chaîne est hackée putain ! MODO !"
+  ],
+  hackEnd: [
+    "C'est bon, j'ai repris la main. Merci modo",
+    "Mot de passe changé. Bande d'enculés",
+    "Ouf… le pirate est dehors"
+  ],
   // Nova parle de son jeu quand le chat est calme
   idle: [
     "Ce saut est impossible, je vous jure",
