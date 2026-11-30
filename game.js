@@ -113,7 +113,8 @@
     div._done = !!system;
     if (!system) div.addEventListener("pointerdown", onMessageDown);
     ui.chat.appendChild(div);
-    requestAnimationFrame(() => div.classList.add("in"));
+    void div.offsetWidth;   // force le calcul pour que la transition d'entrée se joue
+    div.classList.add("in");
     if (!system) sfx("tick");
     trimChat();
   }
@@ -278,9 +279,11 @@
 
   // ---------- Boucle ----------
   function loop(run) {
-    return function step(now) {
+    return function step() {
       if (!S || S.run !== run || !S.playing) return;
-      const dt = Math.min(0.1, (now - S.last) / 1000);
+      // performance.now() plutôt que l'horodatage de rAF, qui peut précéder S.last
+      const now = performance.now();
+      const dt = clamp((now - S.last) / 1000, 0, 0.1);
       S.last = now;
       S.t += dt;
 
@@ -320,8 +323,14 @@
 
       if (S.playing && S.t >= CFG.duration) end("win");
       renderHud();
-      if (S.playing) requestAnimationFrame(step);
+      if (!S.playing) clearInterval(loopTimer);
     };
+  }
+  // Minuteur à ~33 images/s : suffisant pour un chat, et indépendant de l'affichage.
+  let loopTimer = 0;
+  function startLoop(run) {
+    clearInterval(loopTimer);
+    loopTimer = setInterval(loop(run), 30);
   }
 
   // ---------- Écrans ----------
@@ -345,9 +354,8 @@
     sfx("start");
     say("start", true);
     renderHud();
-    const run = S.run;
     S.last = performance.now();
-    requestAnimationFrame(loop(run));
+    startLoop(S.run);
   }
 
   function end(reason) {
