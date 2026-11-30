@@ -95,9 +95,9 @@
   // ---------- Choix des messages ----------
   function maxTier(t) { return t < 20 ? 1 : t < 50 ? 2 : 3; }
   function badChance(t) { return 0.35 + 0.15 * (t / CFG.duration); }
-  // Un message toutes les ~2,2 s au début, ~0,7 s à la fin
+  // Un message toutes les ~3 s au début, ~1,2 s à la fin
   function nextInterval(t) {
-    const base = 2.2 - 1.5 * (t / CFG.duration);
+    const base = 3.0 - 1.8 * (t / CFG.duration);
     return base * (0.8 + Math.random() * 0.4);
   }
   function pickMessage(t) {

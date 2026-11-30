@@ -19,8 +19,8 @@ sauter la partie « Ce que je ferais avec une heure de plus ».
 ## P3 — Ce que le voisin a fait (à remplir par Ilyés après le test)
 - Ce qu'il a fait sans que je l'aie prévu : …
 - Ce que j'ai changé ensuite : …
-- Déjà changé après mes propres tests : le début était trop rapide (1,45 s entre deux messages, passé à 2,2 s), et le
-  chat qui se tassait empêchait les avertissements.
+- Déjà changé après mes propres tests : il y avait trop de messages (1,45 s entre deux messages au début, passé à 3 s),
+  et le chat qui se tassait empêchait les avertissements.
 
 ## P4 — Avec une heure de plus
 - Les actions d'un vrai modo : exclure 30 s ou bannir, en plus de supprimer.

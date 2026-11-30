@@ -35,7 +35,7 @@ parle de modération.
 
 | Moment | Événement |
 |---|---|
-| 0:00 | Le chat démarre doucement (1 message toutes les 2,2 s), puis accélère jusqu'à 0,7 s |
+| 0:00 | Le chat démarre doucement (1 message toutes les 3 s), puis accélère jusqu'à 1,2 s |
 | 0:20 / 0:50 | Arrivée des messages ambigus, puis des vrais pièges |
 | 0:25 et 1:15 | **Un invité** rejoint le live : une collab à garder (+50 spectateurs) ou un relou à virer avec 🚫 VIRER |
 | 0:55 | **Stream piraté** : l'image se brouille, la caméra est coupée, un faux compte « N0VA » inonde le chat |
