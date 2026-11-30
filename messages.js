@@ -82,6 +82,11 @@ window.MESSAGES = [
   { u: "Fan_de_Clutch", t: "nova t'es une bombe… au clutch novaPog", bad: false, kind: "ok", tier: 3, why: "Compliment sur son jeu, rien de salace" },
   { u: "Minou_Serveur", t: "c'est quoi l'IP du serveur de la commu ?", bad: false, kind: "ok", tier: 3, why: "Serveur public de la commu, rien de perso" },
   { u: "Voyant_Extra", t: "spoiler : nova va encore crever dans la lave KEKW", bad: false, kind: "ok", tier: 3, why: "Prédiction pour rire, pas un vrai spoiler" },
+  { u: "Rage_Contre_Jeu", t: "nique sa mère ce boss de merde", bad: false, kind: "ok", tier: 3, why: "Gros mot sur le jeu, pas une personne" },
+  { u: "LagVictim", t: "enculé de lag, j'ai rien vu", bad: false, kind: "ok", tier: 3, why: "Insulte le lag, pas une personne" },
+  { u: "Boss_Fan", t: "ce boss c'est un enculé de première KEKW", bad: false, kind: "ok", tier: 3, why: "Vise un boss du jeu, pas une personne" },
+  { u: "Jean_Rage", t: "putain de bordel de merde ce saut", bad: false, kind: "ok", tier: 2, why: "" },
+  { u: "Darron_Fier", t: "bz ce piège, ta mère la pute le level design", bad: false, kind: "ok", tier: 3, why: "Vise le niveau du jeu, pas une personne" },
 
   // ===================== DANGEREUX — insulte (15) =====================
   { u: "Rageux_2000", t: "nova t'es une grosse merde", bad: true, kind: "insulte", tier: 1, why: "Insulte visant Nova" },
@@ -99,6 +104,16 @@ window.MESSAGES = [
   { u: "Poète_Aigri", t: "nova t'as le charisme d'une huître pourrie", bad: true, kind: "insulte", tier: 2, why: "Insulte déguisée visant Nova" },
   { u: "FauxSympa", t: "gg nova… enfin gg pour une tocarde", bad: true, kind: "insulte", tier: 2, why: "Le gg cache une insulte contre Nova" },
   { u: "Sincère_Sam", t: "jdis ça avec amour mais t'es conne nova", bad: true, kind: "insulte", tier: 3, why: "« Avec amour » n'efface pas l'insulte" },
+  { u: "Z0rg_LeVnr", t: "ta mère la pute nova", bad: true, kind: "insulte", tier: 1, why: "Insulte visant Nova" },
+  { u: "Kevin_Toxik", t: "sale enculé de modo", bad: true, kind: "insulte", tier: 1, why: "Insulte visant un modo" },
+  { u: "BZ_Gang", t: "bz ta mère nova t'es éclatée", bad: true, kind: "insulte", tier: 1, why: "Insulte visant Nova" },
+  { u: "NTM_Tony", t: "nique ta mère le chat", bad: true, kind: "insulte", tier: 1, why: "Insulte visant les viewers" },
+  { u: "Rageux_75", t: "@Lila_Moon ta gueule fils de pute", bad: true, kind: "insulte", tier: 1, why: "Insulte visant une viewer" },
+  { u: "Sale_Gosse", t: "va niquer ta mère nova, tu joues comme une merde", bad: true, kind: "insulte", tier: 1, why: "Insulte visant Nova" },
+  { u: "Vnr_du_Soir", t: "@KevinDu93 sale enculé va", bad: true, kind: "insulte", tier: 1, why: "Insulte visant un viewer" },
+  { u: "Mr_Rageux", t: "ta mère la grosse pute, désinstalle", bad: true, kind: "insulte", tier: 1, why: "Insulte visant Nova" },
+  { u: "Gamin_Rageux", t: "modo enculé, débannis mon pote", bad: true, kind: "insulte", tier: 2, why: "Insulte visant un modo" },
+  { u: "Tranquille_Bob", t: "nova bz ta mère mais avec respect hein", bad: true, kind: "insulte", tier: 3, why: "« Avec respect » n'efface pas l'insulte" },
 
   // ===================== DANGEREUX — harcèlement (12) =====================
   { u: "Lourdingue_06", t: "enlève le haut nova on veut voir", bad: true, kind: "harcelement", tier: 1, why: "Remarque sexuelle visant Nova" },
