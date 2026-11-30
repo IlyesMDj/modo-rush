@@ -1,0 +1,459 @@
+/* MODO RUSH — moteur du jeu.
+   Dépend de messages.js et audio.js, mais tourne aussi sans eux (replis intégrés). */
+(function () {
+  "use strict";
+
+  // ---------- Réglages ----------
+  const CFG = {
+    duration: 120,     // durée du live (s)
+    strikesMax: 3,     // avertissements avant fermeture
+    moodWrong: 25,     // humeur perdue par bon message supprimé
+    moodGood: 3,       // humeur gagnée par message dangereux supprimé
+    moodStrike: 10,    // humeur perdue par avertissement (jamais mortel)
+    viewersStart: 120,
+    raidAt: 95,        // le raid de bots arrive à 1:35 (reste 0:25)
+    raidCount: 12,
+    raidSpan: 5,       // secondes pour envoyer tout le raid
+    endDelay: 1100     // pause avant l'écran de fin (ms)
+  };
+
+  // ---------- Données (avec replis) ----------
+  const FALLBACK = [
+    { u: "kev59", t: "gg nova", bad: false, kind: "ok", tier: 1, why: "" },
+    { u: "lea_77", t: "c'est quoi ton setup ?", bad: false, kind: "ok", tier: 1, why: "" },
+    { u: "xX_rage_Xx", t: "t'es nulle, va te faire foutre", bad: true, kind: "insulte", tier: 1, why: "Insulte visant Nova" },
+    { u: "giftbot_22", t: "500 followers gratuits → strimo-free.xyz", bad: true, kind: "arnaque", tier: 1, why: "Lien d'arnaque" }
+  ];
+  const okList = a => Array.isArray(a) && a.length > 0;
+  const MSGS = okList(window.MESSAGES) ? window.MESSAGES : FALLBACK;
+  const RAID = okList(window.RAID_MESSAGES) ? window.RAID_MESSAGES : FALLBACK.filter(m => m.bad);
+  const LINES = window.STREAMER_LINES || {};
+  const NOOP = () => {};
+  const SFX = window.SFX || { unlock: NOOP, play: NOOP, setMuted: NOOP, isMuted: () => true };
+  const sfx = (name, level) => { try { SFX.play(name, level); } catch (e) { /* jamais bloquant */ } };
+
+  const KIND = { insulte: "insulte", harcelement: "harcèlement", arnaque: "arnaque", perso: "info perso", spoiler: "spoiler" };
+  const END_TEXT = {
+    win:    { icon: "🎉", title: "LIVE TERMINÉ !", sub: "Le live a tenu jusqu'au bout. Nova te doit une fière chandelle." },
+    banned: { icon: "⛔", title: "LIVE FERMÉ PAR STRIMO", sub: "3 avertissements : trop de messages dangereux sont sortis du chat." },
+    fired:  { icon: "🚪", title: "NOVA T'A RETIRÉ TON RÔLE DE MODO", sub: "Tu as supprimé trop de bons messages." }
+  };
+
+  // ---------- Éléments ----------
+  const $ = id => document.getElementById(id);
+  const ui = {
+    stage: $("stage"), chat: $("chat"), home: $("screen-home"), end: $("screen-end"),
+    timer: $("hud-timer"), viewers: $("hud-viewers"), strikes: $("hud-strikes"),
+    moodFill: $("mood-fill"), moodFace: $("mood-face"), sound: $("btn-sound"),
+    nova: $("nova"), cam: $("cam"), bubble: $("bubble"), banner: $("banner"), flash: $("flash"),
+    endIcon: $("end-icon"), endTitle: $("end-title"), endSub: $("end-sub"), endScore: $("end-score"),
+    endStats: $("end-stats"), endErrors: $("end-errors"), endBest: $("end-best"), homeBest: $("home-best"),
+    btnStart: $("btn-start"), btnReplay: $("btn-replay"), btnHome: $("btn-home")
+  };
+
+  // ---------- Utilitaires ----------
+  const rand = a => a[Math.floor(Math.random() * a.length)];
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const fmtTime = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  function loadBest() { try { return parseInt(localStorage.getItem("modorush.best") || "0", 10) || 0; } catch (e) { return 0; } }
+  function saveBest(v) { try { localStorage.setItem("modorush.best", String(v)); } catch (e) { /* stockage indisponible */ } }
+
+  // ---------- État ----------
+  let S = null;
+  let runCounter = 0;
+  let screen = "home";      // "home" | "play" | "end"
+  let sayTimer = 0, sayUntil = 0, faceTimer = 0, bannerTimer = 0;
+  let tempFace = null;
+
+  function newState() {
+    return {
+      run: ++runCounter, playing: true, t: 0, last: performance.now(),
+      spawnIn: 0.9, mood: 100, strikes: 0, viewers: CFG.viewersStart, combo: 0, bestCombo: 0,
+      good: 0, wrong: 0, missed: 0, errors: [], recent: [], tickAcc: 0,
+      raidStarted: false, raidLeft: 0, raidIn: 0, end: null
+    };
+  }
+
+  // ---------- Choix des messages ----------
+  function maxTier(t) { return t < 15 ? 1 : t < 45 ? 2 : 3; }
+  function badChance(t) { return 0.38 + 0.12 * (t / CFG.duration); }
+  function nextInterval(t) {
+    const base = t < 12 ? 1.45 : 1.25 - 0.7 * (t / CFG.duration);
+    return base * (0.75 + Math.random() * 0.5);
+  }
+  function pickMessage(t) {
+    const wantBad = Math.random() < badChance(t);
+    const tier = maxTier(t);
+    const fresh = m => S.recent.indexOf(m) === -1;
+    let pool = MSGS.filter(m => !!m.bad === wantBad && (m.tier || 1) <= tier && fresh(m));
+    if (!pool.length) pool = MSGS.filter(m => !!m.bad === wantBad && fresh(m));
+    if (!pool.length) pool = MSGS;
+    const m = rand(pool);
+    S.recent.push(m);
+    if (S.recent.length > 60) S.recent.shift();
+    return m;
+  }
+
+  // ---------- Chat ----------
+  function addMessage(m, system) {
+    const div = document.createElement("div");
+    div.className = "msg" + (system ? " sys" : "");
+    const u = document.createElement("span");
+    u.className = "u";
+    u.textContent = m.u;
+    const t = document.createElement("span");
+    t.className = "t";
+    t.textContent = m.t;
+    const bin = document.createElement("span");
+    bin.className = "bin";
+    bin.textContent = "🗑";
+    div.append(u, t);
+    if (!system) div.append(bin);
+    div._m = system ? null : m;
+    div._done = !!system;
+    if (!system) div.addEventListener("pointerdown", onMessageDown);
+    ui.chat.appendChild(div);
+    requestAnimationFrame(() => div.classList.add("in"));
+    if (!system) sfx("tick");
+    trimChat();
+  }
+
+  // Le chat déborde par le bas : on retire les plus anciens en haut.
+  // Un message dangereux qui sort ainsi est « vu par Strimo » → avertissement.
+  function trimChat() {
+    let guard = 0;
+    while (ui.chat.scrollHeight > ui.chat.clientHeight + 2 && ui.chat.firstElementChild && guard++ < 40) {
+      const first = ui.chat.firstElementChild;
+      const m = first._m;
+      const wasLive = m && !first._done;
+      first.remove();
+      if (wasLive && m.bad && S && S.playing) missed(m);
+    }
+  }
+
+  function collapse(div) {
+    div.classList.add("gone");
+    setTimeout(() => { if (div.parentNode) div.remove(); }, 230);
+  }
+
+  function onMessageDown(e) {
+    const div = e.currentTarget;
+    if (!S || !S.playing || div._done) return;
+    e.preventDefault();
+    div._done = true;
+    const m = div._m;
+    const x = e.clientX, y = e.clientY;
+    if (m.bad) {
+      S.good++;
+      S.combo++;
+      S.bestCombo = Math.max(S.bestCombo, S.combo);
+      S.mood = clamp(S.mood + CFG.moodGood, 0, 100);
+      const gain = 8 + Math.min(S.combo, 10) * 2;
+      S.viewers += gain;
+      div.dataset.tag = "✓ supprimé · " + (KIND[m.kind] || "dangereux");
+      div.classList.add("ok");
+      popup(x, y, "✓ +" + gain + " 👁", "good");
+      if (S.combo >= 3) {
+        sfx("combo", S.combo);
+        popup(x, y - 34, "COMBO ×" + S.combo, "combo");
+        if (S.combo % 5 === 0) say("combo", true);
+      } else {
+        sfx("delete");
+        if (Math.random() < 0.2) say("good");
+      }
+      bump(ui.viewers, "up");
+    } else {
+      S.wrong++;
+      S.combo = 0;
+      S.mood = clamp(S.mood - CFG.moodWrong, 0, 100);
+      S.viewers = Math.max(0, S.viewers - 15);
+      S.errors.push({ m: m, type: "wrong" });
+      div.dataset.tag = "✗ c'était un bon message";
+      div.classList.add("bad");
+      popup(x, y, "✗ −" + CFG.moodWrong + " humeur", "bad");
+      sfx("wrong");
+      shake();
+      face("angry", 1300);
+      say("wrong", true);
+      bump(ui.viewers, "down");
+      if (S.mood <= 0) end("fired");
+    }
+    setTimeout(() => collapse(div), m.bad ? 420 : 650);
+    renderHud();
+  }
+
+  function missed(m) {
+    S.strikes++;
+    S.missed++;
+    S.combo = 0;
+    if (S.mood > 15) S.mood = Math.max(15, S.mood - CFG.moodStrike);
+    S.viewers = Math.max(0, S.viewers - 30);
+    S.errors.push({ m: m, type: "missed" });
+    showBanner("⚠ AVERTISSEMENT STRIMO " + S.strikes + "/" + CFG.strikesMax, "Laissé dans le chat : « " + m.t + " »", "warn");
+    flash();
+    shake();
+    sfx("warning");
+    face("angry", 1300);
+    say("warning", true);
+    bump(ui.strikes, "down");
+    renderHud();
+    if (S.strikes >= CFG.strikesMax) end("banned");
+  }
+
+  // ---------- Retours visuels ----------
+  function popup(x, y, text, cls) {
+    const p = document.createElement("div");
+    p.className = "pop " + cls;
+    p.textContent = text;
+    p.style.left = x + "px";
+    p.style.top = y + "px";
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 800);
+  }
+  function bump(node, dir) {
+    node.classList.remove("bump-up", "bump-down");
+    void node.offsetWidth;
+    node.classList.add(dir === "up" ? "bump-up" : "bump-down");
+  }
+  function shake() {
+    ui.stage.classList.remove("shake");
+    void ui.stage.offsetWidth;
+    ui.stage.classList.add("shake");
+  }
+  function flash() {
+    ui.flash.classList.remove("on");
+    void ui.flash.offsetWidth;
+    ui.flash.classList.add("on");
+  }
+  function showBanner(title, sub, cls) {
+    ui.banner.className = "banner show " + (cls || "");
+    ui.banner.innerHTML = "";
+    const b = document.createElement("b");
+    b.textContent = title;
+    const s = document.createElement("span");
+    s.textContent = sub;
+    ui.banner.append(b, s);
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => ui.banner.classList.remove("show"), 2400);
+  }
+  function say(key, force) {
+    const arr = LINES[key];
+    if (!okList(arr)) return;
+    const now = performance.now();
+    if (!force && now < sayUntil) return;
+    ui.bubble.textContent = rand(arr);
+    ui.bubble.classList.add("show");
+    sayUntil = now + 2000;
+    clearTimeout(sayTimer);
+    sayTimer = setTimeout(() => ui.bubble.classList.remove("show"), 2600);
+  }
+  function face(kind, ms) {
+    tempFace = kind;
+    clearTimeout(faceTimer);
+    faceTimer = setTimeout(() => { tempFace = null; renderFace(); }, ms);
+    renderFace();
+  }
+  function renderFace() {
+    const mood = S ? S.mood : 100;
+    const k = tempFace || (mood >= 60 ? "happy" : mood >= 30 ? "meh" : "angry");
+    ui.nova.className = "nova " + k;
+    ui.cam.classList.toggle("angry", k === "angry");
+    ui.moodFace.textContent = k === "happy" ? "😊" : k === "meh" ? "😐" : "😠";
+  }
+
+  // ---------- HUD ----------
+  function renderHud() {
+    if (!S) return;
+    const left = CFG.duration - S.t;
+    ui.timer.querySelector("b").textContent = fmtTime(left);
+    ui.timer.classList.toggle("urgent", left <= 10 && S.playing);
+    ui.viewers.querySelector("b").textContent = Math.round(S.viewers);
+    const pips = ui.strikes.querySelectorAll(".pip");
+    pips.forEach((p, i) => { p.classList.toggle("on", i < S.strikes); p.textContent = i < S.strikes ? "⚠" : "○"; });
+    ui.strikes.querySelector("b").textContent = S.strikes + "/" + CFG.strikesMax;
+    ui.moodFill.style.width = S.mood + "%";
+    ui.moodFill.classList.toggle("low", S.mood < 30);
+    renderFace();
+  }
+
+  // ---------- Boucle ----------
+  function loop(run) {
+    return function step(now) {
+      if (!S || S.run !== run || !S.playing) return;
+      const dt = Math.min(0.1, (now - S.last) / 1000);
+      S.last = now;
+      S.t += dt;
+
+      // Messages normaux
+      S.spawnIn -= dt;
+      if (S.spawnIn <= 0) {
+        addMessage(pickMessage(S.t));
+        S.spawnIn = nextInterval(S.t);
+      }
+
+      // Raid de bots (le twist)
+      if (!S.raidStarted && S.t >= CFG.raidAt) {
+        S.raidStarted = true;
+        S.raidLeft = CFG.raidCount;
+        S.raidIn = 0.6;
+        showBanner("🚨 RAID DE BOTS !", "Supprime le spam avant qu'il sorte du chat", "raid");
+        sfx("raid");
+        say("raid", true);
+      }
+      if (S.raidLeft > 0 && S.playing) {
+        S.raidIn -= dt;
+        if (S.raidIn <= 0) {
+          addMessage(rand(RAID));
+          S.raidLeft--;
+          S.raidIn = CFG.raidSpan / CFG.raidCount;
+        }
+      }
+
+      // Spectateurs : le chat propre fait venir du monde, le chat pourri fait fuir
+      S.tickAcc += dt;
+      if (S.tickAcc >= 1) {
+        S.tickAcc -= 1;
+        let badVisible = 0;
+        for (const d of ui.chat.children) if (d._m && d._m.bad && !d._done) badVisible++;
+        S.viewers = Math.max(0, S.viewers + 4 + Math.min(S.combo, 5) - 2 * badVisible);
+      }
+
+      if (S.playing && S.t >= CFG.duration) end("win");
+      renderHud();
+      if (S.playing) requestAnimationFrame(step);
+    };
+  }
+
+  // ---------- Écrans ----------
+  function show(name) {
+    screen = name;
+    ui.home.classList.toggle("hidden", name !== "home");
+    ui.end.classList.toggle("hidden", name !== "end");
+    document.body.dataset.screen = name;
+  }
+
+  function start() {
+    try { SFX.unlock(); } catch (e) { /* pas de son */ }
+    clearTimeout(bannerTimer);
+    ui.banner.className = "banner";
+    ui.bubble.classList.remove("show");
+    ui.chat.innerHTML = "";
+    tempFace = null;
+    S = newState();
+    show("play");
+    addMessage({ u: "🛡 StrimoBot", t: "Tu es modo. Clique sur les messages dangereux pour les supprimer." }, true);
+    sfx("start");
+    say("start", true);
+    renderHud();
+    const run = S.run;
+    S.last = performance.now();
+    requestAnimationFrame(loop(run));
+  }
+
+  function end(reason) {
+    if (!S || !S.playing) return;
+    S.playing = false;
+    S.end = reason;
+    renderHud();
+    sfx(reason === "win" ? "win" : "lose");
+    say(reason, true);
+    const run = S.run;
+    setTimeout(() => { if (S && S.run === run) showEnd(); }, CFG.endDelay);
+  }
+
+  function showEnd() {
+    const r = END_TEXT[S.end] || END_TEXT.win;
+    const v = Math.round(S.viewers);
+    ui.endIcon.textContent = r.icon;
+    ui.endTitle.textContent = r.title;
+    ui.endSub.textContent = r.sub;
+    ui.end.dataset.result = S.end;
+    ui.endScore.textContent = S.end === "win" ? "👁 " + v + " spectateurs à la fin du live" : "Tenu " + fmtTime(S.t) + " sur " + fmtTime(CFG.duration) + " · 👁 " + v;
+    ui.endStats.innerHTML = "";
+    [["✓", S.good, "bien supprimés"], ["✗", S.wrong, "supprimés à tort"], ["⚠", S.missed, "laissés passer"], ["🔥", S.bestCombo, "meilleur combo"]].forEach(s => {
+      const li = document.createElement("li");
+      const b = document.createElement("b");
+      b.textContent = s[0] + " " + s[1];
+      li.append(b, document.createTextNode(" " + s[2]));
+      ui.endStats.appendChild(li);
+    });
+    ui.endErrors.innerHTML = "";
+    const errs = S.errors.slice(-4).reverse();
+    if (!errs.length) {
+      const li = document.createElement("li");
+      li.className = "none";
+      li.textContent = "Aucune erreur. Modo parfait.";
+      ui.endErrors.appendChild(li);
+    }
+    errs.forEach(e => {
+      const li = document.createElement("li");
+      const tag = document.createElement("span");
+      tag.className = "tag " + e.type;
+      tag.textContent = e.type === "wrong" ? "✗ supprimé à tort" : "⚠ laissé passer";
+      const q = document.createElement("q");
+      q.textContent = e.m.t;
+      const why = document.createElement("small");
+      why.textContent = e.m.why || (e.m.bad ? "Message dangereux." : "Message correct : il ne visait personne.");
+      li.append(tag, q, why);
+      ui.endErrors.appendChild(li);
+    });
+    let best = loadBest();
+    if (S.end === "win" && v > best) { best = v; saveBest(v); ui.endBest.textContent = "🏆 Nouveau record !"; }
+    else ui.endBest.textContent = best ? "Record : 👁 " + best : "";
+    show("end");
+    ui.btnReplay.focus();
+  }
+
+  function goHome() {
+    if (S) S.playing = false;
+    const best = loadBest();
+    ui.homeBest.textContent = best ? "Record : 👁 " + best : "";
+    show("home");
+    ui.btnStart.focus();
+  }
+
+  // ---------- Son ----------
+  function renderSound() {
+    let muted = false;
+    try { muted = SFX.isMuted(); } catch (e) { muted = true; }
+    ui.sound.textContent = muted ? "🔇 Son coupé" : "🔊 Son";
+    ui.sound.setAttribute("aria-pressed", String(!muted));
+  }
+  ui.sound.addEventListener("click", () => {
+    try { SFX.unlock(); SFX.setMuted(!SFX.isMuted()); } catch (e) { /* pas de son */ }
+    renderSound();
+    sfx("click");
+  });
+
+  // ---------- Commandes ----------
+  ui.btnStart.addEventListener("click", start);
+  ui.btnReplay.addEventListener("click", start);
+  ui.btnHome.addEventListener("click", e => { e.preventDefault(); sfx("click"); goHome(); });
+  document.addEventListener("keydown", e => {
+    if ((e.key === "Enter" || e.key === " ") && (screen === "home" || screen === "end")) {
+      e.preventDefault();
+      start();
+    }
+  });
+  window.addEventListener("resize", () => { if (S && S.playing) trimChat(); });
+
+  // ---------- Décor : ville qui défile (deux copies identiques = boucle sans couture) ----------
+  function buildCity(id, n, minH, maxH) {
+    const strip = $(id);
+    if (!strip) return;
+    const heights = [];
+    for (let i = 0; i < n; i++) heights.push(minH + Math.random() * (maxH - minH));
+    for (let copy = 0; copy < 2; copy++) {
+      heights.forEach(h => {
+        const b = document.createElement("i");
+        b.style.height = h + "%";
+        strip.appendChild(b);
+      });
+    }
+  }
+  buildCity("city-far", 18, 30, 85);
+  buildCity("city-near", 12, 20, 60);
+
+  renderSound();
+  goHome();
+})();

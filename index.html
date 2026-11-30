@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MODO RUSH</title>
+<style>
+  :root {
+    --night: #17122b;
+    --panel: #2a2148;
+    --lime: #c6ff3d;
+    --red: #ff4d6d;
+    --cream: #f3eefe;
+    --dim: rgba(243, 238, 254, .62);
+    --line: rgba(243, 238, 254, .10);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--night); color: var(--cream);
+    font: 15px/1.35 system-ui, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden; user-select: none; -webkit-user-select: none;
+  }
+  button { font: inherit; cursor: pointer; }
+
+  /* ---------- Barre du haut (HUD) ---------- */
+  #app { display: grid; grid-template-rows: 58px 1fr; height: 100vh; }
+  #topbar {
+    display: flex; align-items: center; gap: 14px; padding: 0 16px;
+    background: var(--panel); border-bottom: 2px solid var(--line);
+  }
+  .brand { font-weight: 900; letter-spacing: .06em; font-size: 20px; color: var(--lime); }
+  .brand .live { margin-left: 8px; font-size: 12px; color: var(--night); background: var(--red); padding: 3px 7px; border-radius: 4px; letter-spacing: .08em; }
+  .hud { display: flex; gap: 10px; flex: 1; justify-content: center; align-items: center; }
+  .stat {
+    display: flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 8px;
+    background: rgba(23, 18, 43, .6); border: 1px solid var(--line); white-space: nowrap; font-size: 14px;
+  }
+  .stat b { font-size: 18px; font-variant-numeric: tabular-nums; }
+  .stat small { color: var(--dim); }
+  #hud-timer.urgent { background: var(--red); color: var(--night); animation: pulse .5s infinite alternate; }
+  .pip { font-size: 15px; color: var(--dim); }
+  .pip.on { color: var(--red); }
+  .mood-bar { width: 110px; height: 12px; border-radius: 6px; background: rgba(243, 238, 254, .12); overflow: hidden; }
+  #mood-fill { height: 100%; width: 100%; background: var(--lime); transition: width .25s; }
+  #mood-fill.low { background: var(--red); }
+  #btn-sound {
+    background: transparent; color: var(--cream); border: 1px solid var(--line);
+    padding: 7px 12px; border-radius: 8px; white-space: nowrap;
+  }
+  #btn-sound:hover { border-color: var(--lime); }
+  .bump-up { animation: bumpUp .3s; }
+  .bump-down { animation: bumpDown .35s; }
+
+  /* ---------- Scène : le live ---------- */
+  #stage { display: grid; grid-template-columns: 1fr minmax(340px, 30vw); min-height: 0; }
+  #stream { position: relative; overflow: hidden; background: linear-gradient(var(--night) 0%, var(--panel) 75%); }
+  .stream-title {
+    position: absolute; top: 14px; left: 16px; z-index: 3; font-weight: 800; font-size: 15px;
+    background: rgba(23, 18, 43, .75); padding: 6px 12px; border-radius: 8px;
+  }
+  .stars {
+    position: absolute; inset: 0 0 30% 0; opacity: .35;
+    background-image: radial-gradient(var(--cream) 1px, transparent 1.6px);
+    background-size: 70px 56px; animation: drift 60s linear infinite;
+  }
+  .city { position: absolute; left: 0; right: 0; overflow: hidden; }
+  .city .strip { display: flex; align-items: flex-end; width: 200%; height: 100%; animation: slide linear infinite; }
+  .city .strip i { flex: 1; margin: 0 3px; border-radius: 4px 4px 0 0; }
+  #city-far-wrap { bottom: 22%; height: 46%; }
+  #city-far { animation-duration: 55s; }
+  #city-far i { background: rgba(243, 238, 254, .07); }
+  #city-near-wrap { bottom: 22%; height: 30%; }
+  #city-near { animation-duration: 24s; }
+  #city-near i { background: var(--panel); border: 2px solid rgba(198, 255, 61, .18); border-bottom: none; }
+  .ground {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background-color: var(--night);
+    border-top: 3px solid var(--lime);
+    background-image: repeating-linear-gradient(90deg, rgba(198, 255, 61, .25) 0 40px, transparent 40px 90px);
+    background-size: 90px 4px; background-repeat: repeat-x; background-position: 0 24px;
+    animation: run 0.7s linear infinite;
+  }
+  .runner {
+    position: absolute; left: 46%; bottom: 22%; width: 34px; height: 34px; background: var(--lime);
+    border-radius: 6px; animation: hop 1.6s ease-in-out infinite; z-index: 2;
+  }
+  .runner::after { content: ""; position: absolute; right: 6px; top: 9px; width: 7px; height: 7px; background: var(--night); border-radius: 2px; }
+
+  /* Caméra de Nova */
+  #cam {
+    position: absolute; left: 18px; bottom: 18px; width: 190px; height: 150px; z-index: 4;
+    background: var(--panel); border: 3px solid var(--lime); border-radius: 12px; overflow: hidden;
+    transition: border-color .15s;
+  }
+  #cam.angry { border-color: var(--red); }
+  #cam .tag { position: absolute; left: 8px; top: 6px; font-size: 11px; font-weight: 900; letter-spacing: .1em; color: var(--lime); }
+  #cam.angry .tag { color: var(--red); }
+  .nova { position: absolute; left: 50%; top: 58%; width: 86px; height: 86px; transform: translate(-50%, -50%); background: var(--cream); border-radius: 50%; transition: transform .12s; }
+  .nova .band { position: absolute; left: -9px; right: -9px; top: -12px; height: 52px; border: 7px solid var(--lime); border-bottom: none; border-radius: 52px 52px 0 0; }
+  .nova .ear { position: absolute; top: 30px; width: 15px; height: 28px; background: var(--lime); border-radius: 6px; }
+  .nova .ear.l { left: -15px; } .nova .ear.r { right: -15px; }
+  .nova .eye { position: absolute; top: 34px; width: 10px; height: 10px; background: var(--night); border-radius: 50%; }
+  .nova .eye.l { left: 24px; } .nova .eye.r { right: 24px; }
+  .nova .brow { position: absolute; top: 24px; width: 17px; height: 4px; background: var(--night); border-radius: 2px; opacity: 0; transition: opacity .1s; }
+  .nova .brow.l { left: 19px; transform: rotate(22deg); } .nova .brow.r { right: 19px; transform: rotate(-22deg); }
+  .nova .mouth { position: absolute; left: 50%; top: 52px; width: 30px; height: 13px; transform: translateX(-50%); border: 4px solid var(--night); border-top: none; border-radius: 0 0 18px 18px; }
+  .nova.meh .mouth { top: 60px; width: 24px; height: 0; border-width: 4px 0 0 0; border-radius: 0; }
+  .nova.angry .mouth { top: 58px; height: 12px; border: 4px solid var(--night); border-bottom: none; border-radius: 18px 18px 0 0; }
+  .nova.angry .brow { opacity: 1; }
+  .nova.angry { animation: grr .25s; }
+
+  #bubble {
+    position: absolute; left: 222px; bottom: 96px; z-index: 5; max-width: min(380px, 45%);
+    background: var(--cream); color: var(--night); font-weight: 700; padding: 10px 14px; border-radius: 14px 14px 14px 4px;
+    opacity: 0; transform: translateY(8px) scale(.96); transition: opacity .15s, transform .15s; pointer-events: none;
+  }
+  #bubble.show { opacity: 1; transform: none; }
+
+  .banner {
+    position: absolute; left: 50%; top: 70px; z-index: 6; transform: translate(-50%, -16px); opacity: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
+    padding: 12px 20px; border-radius: 12px; max-width: 80%; pointer-events: none; transition: opacity .15s, transform .15s;
+    background: var(--cream); color: var(--night);
+  }
+  .banner.show { opacity: 1; transform: translate(-50%, 0); }
+  .banner b { font-size: 22px; font-weight: 900; letter-spacing: .03em; }
+  .banner span { font-size: 14px; }
+  .banner.warn, .banner.raid { background: var(--red); }
+
+  /* ---------- Chat ---------- */
+  #chat-panel { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-left: 2px solid var(--line); }
+  .chat-head { padding: 10px 14px; font-weight: 900; letter-spacing: .08em; font-size: 13px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
+  .chat-head span { color: var(--lime); }
+  .chat-zone { font-size: 12px; text-align: center; color: var(--red); padding: 5px; background: rgba(255, 77, 109, .12); border-bottom: 1px dashed rgba(255, 77, 109, .5); }
+  #chat { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; }
+  .msg {
+    position: relative; padding: 7px 34px 7px 10px; border-radius: 8px; line-height: 1.3; cursor: pointer;
+    max-height: 140px; overflow: hidden; opacity: 0; transform: translateX(18px);
+    transition: opacity .12s, transform .12s, background .06s, max-height .2s, padding .2s;
+  }
+  .msg:first-child { margin-top: auto; }
+  .msg.in { opacity: 1; transform: none; }
+  .msg:hover { background: rgba(243, 238, 254, .09); box-shadow: inset 0 0 0 2px rgba(198, 255, 61, .55); }
+  .msg .u { font-weight: 800; color: var(--lime); }
+  .msg .u::after { content: " : "; color: var(--dim); font-weight: 400; }
+  .msg .bin { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); opacity: 0; }
+  .msg:hover .bin { opacity: 1; }
+  .msg.sys { cursor: default; background: rgba(198, 255, 61, .12); box-shadow: none; }
+  .msg.sys .u::after { content: " "; }
+  .msg[data-tag]::before { content: attr(data-tag); display: block; font-size: 12px; font-weight: 900; letter-spacing: .04em; margin-bottom: 2px; }
+  .msg.ok { background: var(--lime); color: var(--night); box-shadow: none; transform: scale(.97); }
+  .msg.ok .u, .msg.bad .u { color: var(--night); }
+  .msg.ok .t { text-decoration: line-through; opacity: .6; }
+  .msg.bad { background: var(--red); color: var(--night); box-shadow: none; animation: wobble .3s; }
+  .msg.ok .bin, .msg.bad .bin { display: none; }
+  .msg.gone { max-height: 0 !important; padding-top: 0; padding-bottom: 0; opacity: 0; }
+  .chat-hint { font-size: 12px; color: var(--dim); text-align: center; padding: 8px; border-top: 1px solid var(--line); }
+
+  /* ---------- Retours ---------- */
+  .pop { position: fixed; z-index: 50; transform: translate(-50%, -50%); font-weight: 900; font-size: 18px; pointer-events: none; animation: popUp .8s ease-out forwards; white-space: nowrap; text-shadow: 0 2px 0 var(--night); }
+  .pop.good { color: var(--lime); }
+  .pop.bad { color: var(--red); }
+  .pop.combo { color: var(--cream); font-size: 22px; }
+  #flash { position: fixed; inset: 0; pointer-events: none; z-index: 40; box-shadow: inset 0 0 120px 30px var(--red); opacity: 0; }
+  #flash.on { animation: flash .35s ease-out; }
+  .shake { animation: shake .22s; }
+
+  /* ---------- Écrans d'accueil et de fin ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center;
+    background: rgba(23, 18, 43, .88); backdrop-filter: blur(3px); padding: 20px;
+  }
+  .overlay.hidden { display: none; }
+  .card { background: var(--panel); border: 2px solid var(--line); border-radius: 18px; padding: 28px 34px; width: min(760px, 100%); text-align: center; max-height: 100%; overflow: auto; }
+  .logo { margin: 0; font-size: clamp(48px, 8vw, 86px); font-weight: 900; font-style: italic; letter-spacing: -.02em; line-height: .95; color: var(--lime); text-shadow: 5px 5px 0 var(--red); }
+  .pitch { font-size: 18px; margin: 14px auto 18px; max-width: 560px; }
+  .rules { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: left; margin-bottom: 14px; }
+  .rules div { border-radius: 12px; padding: 12px 16px; background: rgba(23, 18, 43, .55); border: 2px solid var(--line); }
+  .rules h3 { margin: 0 0 6px; font-size: 15px; letter-spacing: .05em; }
+  .rules .del h3 { color: var(--red); } .rules .keep h3 { color: var(--lime); }
+  .rules ul { margin: 0; padding-left: 18px; font-size: 14px; }
+  .lose-rules { font-size: 14px; color: var(--dim); margin-bottom: 18px; }
+  .lose-rules b { color: var(--cream); }
+  .btn-main {
+    background: var(--lime); color: var(--night); border: none; border-radius: 12px; padding: 14px 34px;
+    font-size: 20px; font-weight: 900; letter-spacing: .04em; box-shadow: 0 5px 0 rgba(198, 255, 61, .35);
+    transition: transform .06s;
+  }
+  .btn-main:hover { transform: translateY(-2px); }
+  .btn-main:active { transform: translateY(2px); }
+  .link { display: inline-block; margin-left: 16px; color: var(--dim); background: none; border: none; text-decoration: underline; }
+  .best { margin-top: 12px; color: var(--dim); font-size: 14px; min-height: 1em; }
+  #end-icon { font-size: 54px; line-height: 1; }
+  #end-title { margin: 8px 0 4px; font-size: clamp(26px, 4vw, 40px); font-weight: 900; color: var(--lime); }
+  #screen-end[data-result="banned"] #end-title, #screen-end[data-result="fired"] #end-title { color: var(--red); }
+  #end-sub { margin: 0 0 10px; color: var(--dim); }
+  #end-score { font-size: 22px; font-weight: 900; margin-bottom: 14px; }
+  #end-stats { list-style: none; padding: 0; margin: 0 0 14px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  #end-stats li { background: rgba(23, 18, 43, .55); border-radius: 10px; padding: 7px 12px; font-size: 14px; }
+  .errors-title { margin: 0 0 6px; font-size: 14px; letter-spacing: .06em; color: var(--dim); text-align: left; }
+  #end-errors { list-style: none; padding: 0; margin: 0 0 18px; text-align: left; display: grid; gap: 6px; }
+  #end-errors li { background: rgba(23, 18, 43, .55); border-radius: 10px; padding: 8px 12px; display: grid; gap: 2px; }
+  #end-errors li.none { color: var(--lime); font-weight: 700; }
+  #end-errors .tag { font-size: 12px; font-weight: 900; }
+  #end-errors .tag.wrong { color: var(--red); } #end-errors .tag.missed { color: var(--red); }
+  #end-errors small { color: var(--lime); }
+
+  /* ---------- Animations ---------- */
+  @keyframes slide { to { transform: translateX(-50%); } }
+  @keyframes drift { to { background-position: -700px 0; } }
+  @keyframes run { to { background-position: -90px 24px; } }
+  @keyframes hop { 0%, 60%, 100% { transform: translateY(0); } 75% { transform: translateY(-70px) rotate(90deg); } 90% { transform: translateY(0) rotate(180deg); } }
+  @keyframes pulse { to { transform: scale(1.06); } }
+  @keyframes bumpUp { 40% { transform: scale(1.12); color: var(--lime); } }
+  @keyframes bumpDown { 30% { transform: translateX(-4px); color: var(--red); } 60% { transform: translateX(4px); } }
+  @keyframes popUp { 0% { opacity: 0; transform: translate(-50%, -40%) scale(.8); } 15% { opacity: 1; transform: translate(-50%, -60%) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -160%) scale(1); } }
+  @keyframes flash { 0% { opacity: 0; } 25% { opacity: .55; } 100% { opacity: 0; } }
+  @keyframes shake { 20% { transform: translate(-6px, 2px); } 40% { transform: translate(5px, -3px); } 60% { transform: translate(-4px, 1px); } 80% { transform: translate(3px, 0); } }
+  @keyframes wobble { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+  @keyframes grr { 50% { transform: translate(-50%, -50%) scale(1.08); } }
+  @media (prefers-reduced-motion: reduce) { .shake, .stars, .strip, .ground, .runner { animation: none !important; } }
+</style>
+</head>
+<body data-screen="home">
+<div id="app">
+  <header id="topbar">
+    <div class="brand">STRIMO<span class="live">● EN DIRECT</span></div>
+    <div class="hud">
+      <div class="stat" id="hud-timer" title="Temps restant du live">⏱ <b>2:00</b></div>
+      <div class="stat" id="hud-viewers" title="Spectateurs : c'est ton score">👁 <b>120</b> <small>spectateurs</small></div>
+      <div class="stat" id="hud-strikes" title="3 avertissements = live fermé">
+        <small>Avertissements</small><span class="pip">○</span><span class="pip">○</span><span class="pip">○</span> <b>0/3</b>
+      </div>
+      <div class="stat" title="Humeur de Nova : à 0, tu n'es plus modo">
+        <span id="mood-face">😊</span><small>Humeur de Nova</small><div class="mood-bar"><div id="mood-fill"></div></div>
+      </div>
+    </div>
+    <button id="btn-sound" type="button" aria-pressed="true">🔊 Son</button>
+  </header>
+
+  <main id="stage">
+    <section id="stream" aria-label="Le live de Nova">
+      <div class="stream-title">🔴 NOVA · run de nuit, on bat le record ce soir</div>
+      <div class="stars"></div>
+      <div class="city" id="city-far-wrap"><div class="strip" id="city-far"></div></div>
+      <div class="city" id="city-near-wrap"><div class="strip" id="city-near"></div></div>
+      <div class="ground"></div>
+      <div class="runner"></div>
+      <div id="cam">
+        <span class="tag">NOVA · CAM</span>
+        <div id="nova" class="nova happy">
+          <div class="band"></div><div class="ear l"></div><div class="ear r"></div>
+          <div class="brow l"></div><div class="brow r"></div>
+          <div class="eye l"></div><div class="eye r"></div><div class="mouth"></div>
+        </div>
+      </div>
+      <div id="bubble"></div>
+      <div id="banner" class="banner"></div>
+    </section>
+
+    <aside id="chat-panel" aria-label="Chat du live">
+      <div class="chat-head">CHAT DU LIVE <span>🛡 tu es modo</span></div>
+      <div class="chat-zone">⚠ Un message dangereux qui sort par ici = avertissement Strimo</div>
+      <div id="chat"></div>
+      <div class="chat-hint">Clique sur un message pour le supprimer 🗑</div>
+    </aside>
+  </main>
+</div>
+
+<div id="flash"></div>
+
+<div id="screen-home" class="overlay">
+  <div class="card">
+    <h1 class="logo">MODO RUSH</h1>
+    <p class="pitch">Tu es modo du live de <b>Nova</b>. <b>Clique sur les messages dangereux</b> pour les supprimer avant qu'ils sortent du chat, et tiens <b>2 minutes</b>.</p>
+    <div class="rules">
+      <div class="del">
+        <h3>🗑 À SUPPRIMER</h3>
+        <ul>
+          <li>les insultes contre quelqu'un</li>
+          <li>les blagues salaces qui visent quelqu'un</li>
+          <li>les arnaques et les liens louches</li>
+          <li>les infos perso (adresse, numéro…)</li>
+          <li>les spoilers</li>
+        </ul>
+      </div>
+      <div class="keep">
+        <h3>✅ À LAISSER</h3>
+        <ul>
+          <li>les gros mots qui ne visent personne</li>
+          <li>les blagues salaces qui ne visent personne</li>
+          <li>les vannes sur le jeu</li>
+          <li>les questions, les gg, la hype</li>
+        </ul>
+      </div>
+    </div>
+    <p class="lose-rules"><b>⚠ 3 messages dangereux laissés</b> = Strimo ferme le live · <b>😠 un bon message supprimé</b> = Nova s'énerve</p>
+    <button id="btn-start" class="btn-main" type="button">▶ LANCER LE LIVE</button>
+    <div class="best" id="home-best"></div>
+  </div>
+</div>
+
+<div id="screen-end" class="overlay hidden">
+  <div class="card">
+    <div id="end-icon">🎉</div>
+    <h2 id="end-title">LIVE TERMINÉ !</h2>
+    <p id="end-sub"></p>
+    <div id="end-score"></div>
+    <ul id="end-stats"></ul>
+    <h3 class="errors-title">TES ERREURS</h3>
+    <ul id="end-errors"></ul>
+    <button id="btn-replay" class="btn-main" type="button">↻ REJOUER</button>
+    <button id="btn-home" class="link" type="button">Accueil</button>
+    <div class="best" id="end-best"></div>
+  </div>
+</div>
+
+<script src="messages.js"></script>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
