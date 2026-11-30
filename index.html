@@ -108,6 +108,14 @@
   .nova.angry .mouth { top: 58px; height: 12px; border: 4px solid var(--night); border-bottom: none; border-radius: 18px 18px 0 0; }
   .nova.angry .brow { opacity: 1; }
   .nova.angry { animation: grr .25s; }
+  .nova.laugh .mouth { top: 50px; width: 34px; height: 17px; background: var(--night); border-radius: 0 0 18px 18px; }
+  .nova.laugh .eye { top: 37px; height: 4px; border-radius: 2px; }
+  .nova.laugh { animation: giggle .2s 3; }
+  .nova.shock .mouth { top: 55px; width: 18px; height: 20px; border: 4px solid var(--night); border-radius: 50%; }
+  .nova.shock .eye { width: 13px; height: 13px; top: 31px; }
+  #cam.talk .mouth { animation: talk .16s infinite alternate; }
+  .msg.read { box-shadow: inset 4px 0 0 var(--cream); }
+  .msg.read .u::before { content: "💬 "; }
 
   #bubble {
     position: absolute; left: 222px; bottom: 96px; z-index: 5; max-width: min(380px, 45%);
@@ -219,6 +227,8 @@
   @keyframes shake { 20% { transform: translate(-6px, 2px); } 40% { transform: translate(5px, -3px); } 60% { transform: translate(-4px, 1px); } 80% { transform: translate(3px, 0); } }
   @keyframes wobble { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
   @keyframes grr { 50% { transform: translate(-50%, -50%) scale(1.08); } }
+  @keyframes giggle { 50% { transform: translate(-50%, -54%) rotate(-4deg); } }
+  @keyframes talk { to { transform: translateX(-50%) scaleY(.45); } }
   @media (prefers-reduced-motion: reduce) { .shake, .stars, .strip, .ground, .runner { animation: none !important; } }
 </style>
 </head>
@@ -317,6 +327,7 @@
 </div>
 
 <script src="messages.js"></script>
+<script src="reactions.js"></script>
 <script src="audio.js"></script>
 <script src="game.js"></script>
 </body>

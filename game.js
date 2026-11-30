@@ -28,6 +28,7 @@
   const MSGS = okList(window.MESSAGES) ? window.MESSAGES : FALLBACK;
   const RAID = okList(window.RAID_MESSAGES) ? window.RAID_MESSAGES : FALLBACK.filter(m => m.bad);
   const LINES = window.STREAMER_LINES || {};
+  const R = window.NOVA_REACTIONS || {};
   const NOOP = () => {};
   const SFX = window.SFX || { unlock: NOOP, play: NOOP, setMuted: NOOP, isMuted: () => true };
   const sfx = (name, level) => { try { SFX.play(name, level); } catch (e) { /* jamais bloquant */ } };
@@ -68,18 +69,20 @@
   function newState() {
     return {
       run: ++runCounter, playing: true, t: 0, last: performance.now(),
-      spawnIn: 0.9, mood: 100, strikes: 0, viewers: CFG.viewersStart, combo: 0, bestCombo: 0,
+      spawnIn: 1.5, mood: 100, strikes: 0, viewers: CFG.viewersStart, combo: 0, bestCombo: 0,
       good: 0, wrong: 0, missed: 0, errors: [], recent: [], tickAcc: 0,
+      reactAcc: 0, nextReact: 4, nextChatter: 6,
       raidStarted: false, raidLeft: 0, raidIn: 0, end: null
     };
   }
 
   // ---------- Choix des messages ----------
-  function maxTier(t) { return t < 15 ? 1 : t < 45 ? 2 : 3; }
-  function badChance(t) { return 0.38 + 0.12 * (t / CFG.duration); }
+  function maxTier(t) { return t < 20 ? 1 : t < 50 ? 2 : 3; }
+  function badChance(t) { return 0.35 + 0.15 * (t / CFG.duration); }
+  // Un message toutes les ~2,2 s au début, ~0,7 s à la fin
   function nextInterval(t) {
-    const base = t < 12 ? 1.45 : 1.25 - 0.7 * (t / CFG.duration);
-    return base * (0.75 + Math.random() * 0.5);
+    const base = 2.2 - 1.5 * (t / CFG.duration);
+    return base * (0.8 + Math.random() * 0.4);
   }
   function pickMessage(t) {
     const wantBad = Math.random() < badChance(t);
@@ -111,6 +114,7 @@
     if (!system) div.append(bin);
     div._m = system ? null : m;
     div._done = !!system;
+    div._born = S ? S.t : 0;
     if (!system) div.addEventListener("pointerdown", onMessageDown);
     ui.chat.appendChild(div);
     void div.offsetWidth;   // force le calcul pour que la transition d'entrée se joue
@@ -160,7 +164,7 @@
         if (S.combo % 5 === 0) say("combo", true);
       } else {
         sfx("delete");
-        if (Math.random() < 0.2) say("good");
+        if (Math.random() < 0.4) say("good");
       }
       bump(ui.viewers, "up");
     } else {
@@ -237,16 +241,53 @@
     clearTimeout(bannerTimer);
     bannerTimer = setTimeout(() => ui.banner.classList.remove("show"), 2400);
   }
+  let talkTimer = 0;
+  function sayText(text, faceKind, faceMs) {
+    ui.bubble.textContent = text;
+    ui.bubble.classList.add("show");
+    ui.cam.classList.add("talk");
+    sayUntil = performance.now() + 2000;
+    if (S) S.nextReact = Math.max(S.nextReact, S.t + 3);
+    clearTimeout(sayTimer);
+    clearTimeout(talkTimer);
+    sayTimer = setTimeout(() => ui.bubble.classList.remove("show"), 2600);
+    talkTimer = setTimeout(() => ui.cam.classList.remove("talk"), 1100);
+    if (faceKind) face(faceKind, faceMs || 1300);
+  }
   function say(key, force) {
     const arr = LINES[key];
     if (!okList(arr)) return;
-    const now = performance.now();
-    if (!force && now < sayUntil) return;
-    ui.bubble.textContent = rand(arr);
-    ui.bubble.classList.add("show");
-    sayUntil = now + 2000;
-    clearTimeout(sayTimer);
-    sayTimer = setTimeout(() => ui.bubble.classList.remove("show"), 2600);
+    if (!force && performance.now() < sayUntil) return;
+    sayText(rand(arr));
+  }
+
+  // Réactions de Nova : elle voit les messages dangereux qui traînent, lit le chat, parle de son jeu.
+  function react() {
+    if (S.t < S.nextReact) return;
+    for (const d of ui.chat.children) {
+      if (d._m && d._m.bad && !d._done && !d._seen && S.t - d._born >= 6) {
+        d._seen = true;
+        const arr = R.seesBad && R.seesBad[d._m.kind];
+        if (okList(arr)) {
+          sayText(rand(arr), "shock", 1500);
+          S.nextReact = S.t + 6;
+          return;
+        }
+      }
+    }
+    if (S.t >= S.nextChatter) {
+      S.nextChatter = S.t + 5 + Math.random() * 4;
+      const goods = [];
+      for (const d of ui.chat.children) if (d._m && !d._m.bad && !d._done && !d._read) goods.push(d);
+      if (goods.length && okList(R.readsGood) && Math.random() < 0.65) {
+        const d = goods[goods.length - 1];
+        d._read = true;
+        d.classList.add("read");
+        sayText(rand(R.readsGood).replace("{u}", d._m.u), "laugh", 1100);
+      } else if (okList(R.idle)) {
+        sayText(rand(R.idle));
+      }
+    }
   }
   function face(kind, ms) {
     tempFace = kind;
@@ -259,7 +300,7 @@
     const k = tempFace || (mood >= 60 ? "happy" : mood >= 30 ? "meh" : "angry");
     ui.nova.className = "nova " + k;
     ui.cam.classList.toggle("angry", k === "angry");
-    ui.moodFace.textContent = k === "happy" ? "😊" : k === "meh" ? "😐" : "😠";
+    ui.moodFace.textContent = { happy: "😊", meh: "😐", angry: "😠", laugh: "😂", shock: "😱" }[k] || "😊";
   }
 
   // ---------- HUD ----------
@@ -319,6 +360,13 @@
         let badVisible = 0;
         for (const d of ui.chat.children) if (d._m && d._m.bad && !d._done) badVisible++;
         S.viewers = Math.max(0, S.viewers + 4 + Math.min(S.combo, 5) - 2 * badVisible);
+      }
+
+      // Réactions de Nova, deux fois par seconde
+      S.reactAcc += dt;
+      if (S.reactAcc >= 0.5 && S.playing) {
+        S.reactAcc = 0;
+        react();
       }
 
       if (S.playing && S.t >= CFG.duration) end("win");
