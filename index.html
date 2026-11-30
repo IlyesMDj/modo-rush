@@ -80,11 +80,7 @@
     background-size: 90px 4px; background-repeat: repeat-x; background-position: 0 24px;
     animation: run 0.7s linear infinite;
   }
-  .runner {
-    position: absolute; left: 46%; bottom: 22%; width: 34px; height: 34px; background: var(--lime);
-    border-radius: 6px; animation: hop 1.6s ease-in-out infinite; z-index: 2;
-  }
-  .runner::after { content: ""; position: absolute; right: 6px; top: 9px; width: 7px; height: 7px; background: var(--night); border-radius: 2px; }
+  #game { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
 
   /* Caméra de Nova */
   #cam {
@@ -273,7 +269,7 @@
   #cam .hands i:last-child { right: 26px; transform: rotate(18deg); }
   #cam.swat { animation: shake .22s 4; }
   /* Stream piraté : image brouillée, caméra coupée */
-  #stream.hacked .stars, #stream.hacked .city, #stream.hacked .ground, #stream.hacked .runner { animation: glitch 1s steps(2) infinite; }
+  #stream.hacked .stars, #stream.hacked .city, #stream.hacked .ground, #stream.hacked #game { animation: glitch 1s steps(2) infinite; }
   #stream.hacked .stream-title { background: var(--red); color: var(--night); }
   #stream.hacked #cam { border-color: var(--red); }
   #stream.hacked #cam .nova { opacity: .12; }
@@ -383,7 +379,7 @@
       <div class="city" id="city-far-wrap"><div class="strip" id="city-far"></div></div>
       <div class="city" id="city-near-wrap"><div class="strip" id="city-near"></div></div>
       <div class="ground"></div>
-      <div class="runner"></div>
+      <canvas id="game" aria-hidden="true"></canvas>
       <div id="cam">
         <span class="tag">NOVA · CAM</span>
         <div id="nova" class="nova happy">
@@ -491,6 +487,7 @@
 <script src="reactions.js"></script>
 <script src="audio.js"></script>
 <script src="shop.js"></script>
+<script src="streamgame.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

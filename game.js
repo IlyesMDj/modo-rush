@@ -37,6 +37,7 @@
   const R = window.NOVA_REACTIONS || {};
   const HACK = okList(window.HACK_MESSAGES) ? window.HACK_MESSAGES : [];
   const GUESTS = okList(window.GUESTS) ? window.GUESTS : [];
+  const SG = window.STREAMGAME || null;   // le jeu que Nova joue en live (streamgame.js)
   const STREAM_TITLE = "🔴 NOVA · run de nuit, on bat le record ce soir";
   const NOOP = () => {};
   const SFX = window.SFX || { unlock: NOOP, play: NOOP, setMuted: NOOP, isMuted: () => true };
@@ -366,6 +367,21 @@
   }
   ui.btnKick.addEventListener("pointerdown", kickGuest);
 
+  // ---------- Le jeu de Nova ----------
+  if (SG) {
+    SG.onDeath = function () {
+      if (!S || !S.playing) return;
+      S.viewers = Math.max(0, S.viewers - 10);
+      bump(ui.viewers, "down");
+      if (performance.now() > sayUntil && okList(R.gameDeath)) sayText(rand(R.gameDeath), "angry", 1000);
+      renderHud();
+    };
+    SG.onLevel = function (n) {
+      if (!S || !S.playing) return;
+      if (performance.now() > sayUntil && okList(R.gameLevel)) sayText(rand(R.gameLevel).replace("{n}", n), "laugh", 1000);
+    };
+  }
+
   function setHacked(on) {
     ui.stream.classList.toggle("hacked", on);
     ui.streamTitle.textContent = on ? "☠ LIVE PIRATÉ PAR h4ck_crew ☠" : STREAM_TITLE;
@@ -531,6 +547,8 @@
         let badVisible = 0;
         for (const d of ui.chat.children) if (d._m && d._m.bad && !d._done) badVisible++;
         S.viewers = Math.max(0, S.viewers + 4 + Math.min(S.combo, 5) - 2 * badVisible);
+        // Un chat toxique et une Nova énervée la font rater ses sauts
+        if (SG) SG.distraction = clamp(badVisible * 0.12 + (100 - S.mood) / 300, 0, 0.85);
       }
 
       // Réactions de Nova, deux fois par seconde
@@ -577,6 +595,7 @@
     sayUntil = 0;
     tempFace = null;
     S = newState();
+    if (SG) { SG.reset(); SG.distraction = 0; SG.playing = true; }
     show("play");
     addMessage({ u: "🛡 StrimoBot", t: "Tu es modo. Clique sur les messages dangereux pour les supprimer." }, true);
     sfx("start");
@@ -590,6 +609,7 @@
     if (!S || !S.playing) return;
     S.playing = false;
     S.end = reason;
+    if (SG) SG.playing = false;
     renderHud();
     sfx(reason === "win" ? "win" : "lose");
     say(reason, true);
@@ -606,7 +626,9 @@
     ui.end.dataset.result = S.end;
     ui.endScore.textContent = S.end === "win" ? "👁 " + v + " spectateurs à la fin du live" : "Tenu " + fmtTime(S.t) + " sur " + fmtTime(CFG.duration) + " · 👁 " + v;
     ui.endStats.innerHTML = "";
-    [["✓", S.good, "bien supprimés"], ["✗", S.wrong, "supprimés à tort"], ["⚠", S.missed, "laissés passer"], ["🔥", S.bestCombo, "meilleur combo"]].forEach(s => {
+    const stats = [["✓", S.good, "bien supprimés"], ["✗", S.wrong, "supprimés à tort"], ["⚠", S.missed, "laissés passer"], ["🔥", S.bestCombo, "meilleur combo"]];
+    if (SG) { const g = SG.stats(); stats.push(["🎮", "niv. " + g.level, "· ☠ " + g.deaths + " morts de Nova"]); }
+    stats.forEach(s => {
       const li = document.createElement("li");
       const b = document.createElement("b");
       b.textContent = s[0] + " " + s[1];
@@ -648,6 +670,7 @@
 
   function goHome() {
     if (S) S.playing = false;
+    if (SG) SG.playing = false;
     const best = loadBest();
     ui.homeBest.textContent = best ? "Record : 👁 " + best : "";
     show("home");

@@ -118,6 +118,19 @@ window.NOVA_REACTIONS = {
     "La commu de {u} débarque, bienvenue !",
     "GG {u}, on refait ça quand tu veux"
   ],
+  // Nova meurt dans son jeu (plus souvent quand le chat est toxique)
+  gameDeath: [
+    "Ah putain le saut !",
+    "NON ! Je suis morte bêtement",
+    "C'est le chat qui me déconcentre là !",
+    "Bordel, j'avais pas vu le pic",
+    "Modo, nettoie ce chat, je meurs en boucle !"
+  ],
+  gameLevel: [
+    "Niveau {n} ! Let's goooo",
+    "Ça passe ! Niveau {n} !",
+    "Niveau {n}, le chat vous êtes chauds ?"
+  ],
   // Nova parle de son jeu quand le chat est calme
   idle: [
     "Ce saut est impossible, je vous jure",

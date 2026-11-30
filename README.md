@@ -65,6 +65,7 @@ Les achats et les 🪙 sont gardés dans le navigateur.
 | `reactions.js` | réactions de Nova, 8 invités (4 collabs, 4 relous) |
 | `audio.js` | 10 bruitages synthétisés en Web Audio, sans fichier son |
 | `shop.js` | boutique : objets, prix, 🪙, sauvegarde dans le navigateur |
+| `streamgame.js` | le jeu que Nova joue en live (course dans un canvas) : plus le chat est toxique, plus elle meurt, et chaque mort fait partir 10 spectateurs |
 
 Aucune librairie, aucune image ni aucun son externe : tout est en code. Les sons sont générés en Web Audio et les
 dessins sont en CSS.
