@@ -11,6 +11,9 @@
     moodGood: 3,       // humeur gagnée par message dangereux supprimé
     moodStrike: 10,    // humeur perdue par avertissement (jamais mortel)
     viewersStart: 120,
+    guestAt: [25, 75], // un invité rejoint le live à 0:25 et à 1:15
+    guestStay: 12,     // durée de sa visite (s) : un relou pas viré à la fin = avertissement
+    guestGap: 3.5,     // une réplique toutes les 3,5 s
     hackAt: 55,        // le stream est piraté à 0:55 (reste 1:05)
     hackSpan: 6,       // secondes pour envoyer les messages du pirate
     hackDuration: 9,   // durée du brouillage
@@ -33,6 +36,7 @@
   const LINES = window.STREAMER_LINES || {};
   const R = window.NOVA_REACTIONS || {};
   const HACK = okList(window.HACK_MESSAGES) ? window.HACK_MESSAGES : [];
+  const GUESTS = okList(window.GUESTS) ? window.GUESTS : [];
   const STREAM_TITLE = "🔴 NOVA · run de nuit, on bat le record ce soir";
   const NOOP = () => {};
   const SFX = window.SFX || { unlock: NOOP, play: NOOP, setMuted: NOOP, isMuted: () => true };
@@ -53,6 +57,7 @@
     moodFill: $("mood-fill"), moodFace: $("mood-face"), sound: $("btn-sound"),
     nova: $("nova"), cam: $("cam"), bubble: $("bubble"), banner: $("banner"), flash: $("flash"),
     gyro: $("gyro"), stream: $("stream"), streamTitle: $("stream-title"), swat: $("swat"),
+    guest: $("guest"), guestName: $("guest-name"), guestBubble: $("guest-bubble"), btnKick: $("btn-kick"),
     endIcon: $("end-icon"), endTitle: $("end-title"), endSub: $("end-sub"), endScore: $("end-score"),
     endStats: $("end-stats"), endErrors: $("end-errors"), endBest: $("end-best"), homeBest: $("home-best"),
     btnStart: $("btn-start"), btnReplay: $("btn-replay"), btnHome: $("btn-home")
@@ -79,6 +84,7 @@
       good: 0, wrong: 0, missed: 0, errors: [], recent: [], tickAcc: 0,
       reactAcc: 0, nextReact: 4, nextChatter: 6,
       hackStarted: false, hackSent: 0, hackIn: 0, hackEndAt: 0,
+      guest: null, guestNext: 0, firstGuestBad: null,
       raidStarted: false, raidLeft: 0, raidIn: 0, end: null
     };
   }
@@ -200,8 +206,13 @@
     S.combo = 0;
     if (S.mood > 15) S.mood = Math.max(15, S.mood - CFG.moodStrike);
     S.viewers = Math.max(0, S.viewers - 30);
-    S.errors.push({ m: m, type: "missed" });
-    if (m.kind === "swat") {
+    S.errors.push({ m: m, type: "missed", guest: m.kind === "guest" });
+    if (m.kind === "guest") {
+      showBanner("⚠ AVERTISSEMENT STRIMO " + S.strikes + "/" + CFG.strikesMax, "Tu as laissé " + m.u + " déranger le live", "warn");
+      sfx("warning");
+      face("angry", 1300);
+      say("warning", true);
+    } else if (m.kind === "swat") {
       // Moment fort : la police débarque chez Nova
       S.viewers = Math.max(0, S.viewers - 30);
       showBanner("🚨 SWATTING ! AVERTISSEMENT " + S.strikes + "/" + CFG.strikesMax, "La police débarque chez Nova : « " + m.t + " »", "warn");
@@ -263,6 +274,96 @@
     ui.swat.classList.remove("on");
     ui.cam.classList.remove("swat");
   }
+  // ---------- Invités ----------
+  let guestBubbleTimer = 0;
+  function pickGuest() {
+    // Le 2e invité est du type opposé au 1er : une collab et un relou par partie
+    let pool = S.firstGuestBad === null ? GUESTS : GUESTS.filter(g => !!g.bad !== S.firstGuestBad);
+    if (!pool.length) pool = GUESTS;
+    return rand(pool);
+  }
+  function startGuest() {
+    const g = pickGuest();
+    if (S.firstGuestBad === null) S.firstGuestBad = !!g.bad;
+    S.guest = { g: g, t0: S.t, line: -1 };
+    ui.guestName.textContent = "INVITÉ · " + g.name;
+    ui.guest.classList.remove("kicked");
+    void ui.guest.offsetWidth;
+    ui.guest.classList.add("on");
+    showBanner("📞 " + g.name + " rejoint le live", "Collab ou relou ? S'il dérange, clique 🚫 VIRER", "");
+    sfx("start");
+  }
+  function guestSay(text) {
+    ui.guestBubble.innerHTML = "";
+    const b = document.createElement("b");
+    b.textContent = S.guest.g.name;
+    const s = document.createElement("span");
+    s.textContent = text;
+    ui.guestBubble.append(b, s);
+    ui.guestBubble.classList.add("show");
+    clearTimeout(guestBubbleTimer);
+    guestBubbleTimer = setTimeout(() => ui.guestBubble.classList.remove("show"), 3300);
+  }
+  function hideGuest(kicked) {
+    clearTimeout(guestBubbleTimer);
+    ui.guestBubble.classList.remove("show");
+    ui.guest.classList.remove("on");
+    if (kicked) ui.guest.classList.add("kicked");
+    if (S) S.guest = null;
+  }
+  function updateGuest() {
+    const G = S.guest;
+    const el = S.t - G.t0;
+    const li = Math.min(G.g.lines.length - 1, Math.floor(el / CFG.guestGap));
+    if (li > G.line) { G.line = li; guestSay(G.g.lines[li]); }
+    if (el < CFG.guestStay) return;
+    const g = G.g;
+    hideGuest(false);
+    if (g.bad) {
+      missed({ u: g.name, t: g.name + " : « " + g.lines[g.lines.length - 1] + " »", bad: true, kind: "guest", why: g.why });
+    } else {
+      S.viewers += 50;
+      const r = ui.stream.getBoundingClientRect();
+      popup(r.right - 120, r.bottom - 200, "+50 👁 la commu de " + g.name, "good");
+      sfx("combo", 6);
+      bump(ui.viewers, "up");
+      if (okList(R.guestStayGood)) sayText(rand(R.guestStayGood).replace("{u}", g.name), "laugh", 1200);
+    }
+  }
+  function kickGuest(e) {
+    e.preventDefault();
+    if (!S || !S.playing || !S.guest) return;
+    const g = S.guest.g;
+    const r = ui.guest.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top;
+    hideGuest(true);
+    if (g.bad) {
+      S.good++;
+      S.combo++;
+      S.bestCombo = Math.max(S.bestCombo, S.combo);
+      S.mood = clamp(S.mood + 8, 0, 100);
+      S.viewers += 25;
+      popup(x, y, "🚫 VIRÉ ! +25 👁", "good");
+      sfx("delete");
+      bump(ui.viewers, "up");
+      if (okList(R.guestKickGood)) sayText(rand(R.guestKickGood), "laugh", 1200);
+    } else {
+      S.wrong++;
+      S.combo = 0;
+      S.mood = clamp(S.mood - 35, 0, 100);
+      S.viewers = Math.max(0, S.viewers - 20);
+      S.errors.push({ m: { u: g.name, t: g.name + " : « " + g.lines[0] + " »", why: g.why }, type: "wrong", guest: true });
+      popup(x, y, "✗ c'était une collab ! −35 humeur", "bad");
+      sfx("wrong");
+      shake();
+      bump(ui.viewers, "down");
+      if (okList(R.guestKickWrong)) sayText(rand(R.guestKickWrong), "angry", 1600);
+      if (S.mood <= 0) end("fired");
+    }
+    renderHud();
+  }
+  ui.btnKick.addEventListener("pointerdown", kickGuest);
+
   function setHacked(on) {
     ui.stream.classList.toggle("hacked", on);
     ui.streamTitle.textContent = on ? "☠ LIVE PIRATÉ PAR h4ck_crew ☠" : STREAM_TITLE;
@@ -372,6 +473,13 @@
         S.spawnIn = nextInterval(S.t);
       }
 
+      // Invités
+      if (!S.guest && S.guestNext < CFG.guestAt.length && S.t >= CFG.guestAt[S.guestNext] && GUESTS.length) {
+        S.guestNext++;
+        startGuest();
+      }
+      if (S.guest && S.playing) updateGuest();
+
       // Stream piraté : brouillage + messages du pirate « N0VA »
       if (!S.hackStarted && S.t >= CFG.hackAt && HACK.length) {
         S.hackStarted = true;
@@ -460,6 +568,8 @@
     stopSwat();
     ui.cam.classList.remove("talk");
     setHacked(false);
+    hideGuest(false);
+    ui.guest.classList.remove("kicked");
     tempFace = null;
     S = newState();
     show("play");
@@ -510,7 +620,9 @@
       const li = document.createElement("li");
       const tag = document.createElement("span");
       tag.className = "tag " + e.type;
-      tag.textContent = e.type === "wrong" ? "✗ supprimé à tort" : "⚠ laissé passer";
+      tag.textContent = e.type === "wrong"
+        ? (e.guest ? "✗ invité viré à tort" : "✗ supprimé à tort")
+        : (e.guest ? "⚠ invité laissé en live" : "⚠ laissé passer");
       const q = document.createElement("q");
       q.textContent = e.m.t;
       const why = document.createElement("small");
@@ -581,6 +693,7 @@
       if (!S || !S.playing) return;
       if (e.key === "s") missed({ u: "Prank_Call", t: "j'ai appelé les flics chez toi, ils arrivent mdr", bad: true, kind: "swat", why: "Test" });
       if (e.key === "p") S.t = Math.max(S.t, CFG.hackAt);
+      if (e.key === "g" && !S.guest && GUESTS.length) startGuest();
     });
   }
 
