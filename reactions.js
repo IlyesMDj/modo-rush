@@ -120,23 +120,23 @@ window.NOVA_REACTIONS = {
   ],
   // Nova meurt dans son jeu (plus souvent quand le chat est toxique)
   gameDeath: [
-    "Ah putain le saut !",
-    "NON ! Je suis morte bêtement",
+    "Putain, j'ai pas vu la caisse !",
+    "ACCIDENT… et voilà les flics !",
     "C'est le chat qui me déconcentre là !",
-    "Bordel, j'avais pas vu le pic",
-    "Modo, nettoie ce chat, je meurs en boucle !"
+    "Bordel, ma bagnole est en miettes",
+    "Modo, nettoie ce chat, je me crashe partout !"
   ],
   gameLevel: [
-    "Niveau {n} ! Let's goooo",
-    "Ça passe ! Niveau {n} !",
-    "Niveau {n}, le chat vous êtes chauds ?"
+    "Mission {n} ! On accélère, let's goooo",
+    "Mission {n}, accrochez vos ceintures !",
+    "Mission {n}, le chat vous êtes chauds ?"
   ],
   // Nova parle de son jeu quand le chat est calme
   idle: [
-    "Ce saut est impossible, je vous jure",
-    "Bon, on tente le raccourci ?",
+    "Cette ville est un enfer à conduire, je vous jure",
+    "Bon, on prend le raccourci par la ruelle ?",
     "Allez allez allez…",
-    "Qui a mis ce piège ici, putain",
+    "Qui conduit comme ça, putain",
     "J'ai trop faim, après ce niveau je mange",
     "Si je passe ça, je fais un giveaway. Non je rigole",
     "Le chat, vous êtes chauds ce soir !",

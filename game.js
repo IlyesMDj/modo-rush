@@ -38,7 +38,7 @@
   const HACK = okList(window.HACK_MESSAGES) ? window.HACK_MESSAGES : [];
   const GUESTS = okList(window.GUESTS) ? window.GUESTS : [];
   const SG = window.STREAMGAME || null;   // le jeu que Nova joue en live (streamgame.js)
-  const STREAM_TITLE = "🔴 NOVA · run de nuit, on bat le record ce soir";
+  const STREAM_TITLE = "🔴 NOVA · virée de nuit en ville, zéro étoile ce soir";
   const NOOP = () => {};
   const SFX = window.SFX || { unlock: NOOP, play: NOOP, setMuted: NOOP, isMuted: () => true };
   const sfx = (name, level) => { try { SFX.play(name, level); } catch (e) { /* jamais bloquant */ } };
@@ -627,7 +627,7 @@
     ui.endScore.textContent = S.end === "win" ? "👁 " + v + " spectateurs à la fin du live" : "Tenu " + fmtTime(S.t) + " sur " + fmtTime(CFG.duration) + " · 👁 " + v;
     ui.endStats.innerHTML = "";
     const stats = [["✓", S.good, "bien supprimés"], ["✗", S.wrong, "supprimés à tort"], ["⚠", S.missed, "laissés passer"], ["🔥", S.bestCombo, "meilleur combo"]];
-    if (SG) { const g = SG.stats(); stats.push(["🎮", "niv. " + g.level, "· ☠ " + g.deaths + " morts de Nova"]); }
+    if (SG) { const g = SG.stats(); stats.push(["🚗", "mission " + g.level, "· 💥 " + g.deaths + " accidents de Nova"]); }
     stats.forEach(s => {
       const li = document.createElement("li");
       const b = document.createElement("b");
